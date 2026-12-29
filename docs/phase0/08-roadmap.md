@@ -25,7 +25,7 @@ GPU infrastructure and require explicit approval.
 - **GATE:** **approved by execution**; model + quantization confirmed
   (AWQ INT4 on 16 GB T4 with ~3.4 GB headroom). Phase 2 may proceed.
 
-## Phase 2 — Core Inference Platform (CPU-testable + config authored) — READY
+## Phase 2 — Core Inference Platform (CPU-testable + config authored) — DONE (2026-12-29)
 
 - Gateway: config, auth (hashed keys), validation, rate limiting, concurrency,
   proxy (stream + non-stream), error normalization, health/ready, metrics,

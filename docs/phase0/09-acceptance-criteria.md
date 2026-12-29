@@ -26,36 +26,36 @@ executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-2.1 | API key auth enforced | security tests (401 cases) | NOT TESTED |
-| AC-2.2 | Keys hashed at rest | code review + store inspection | NOT TESTED |
-| AC-2.3 | Rate limiting enforced | 429 + Retry-After tests | NOT TESTED |
-| AC-2.4 | Input limits enforced (body, prompt, max_tokens) | 400/413 tests | NOT TESTED |
-| AC-2.5 | Request IDs generated and logged | log sample | NOT TESTED |
-| AC-2.6 | Error normalization, no internal leakage | error test output | NOT TESTED |
-| AC-2.7 | `/health` and `/ready` behave correctly | test output | NOT TESTED |
-| AC-2.8 | Graceful shutdown drains requests | test/runbook | NOT TESTED |
+| AC-2.1 | API key auth enforced | security tests (401 cases) | **PASS** (Phase 2) |
+| AC-2.2 | Keys hashed at rest | code review + store inspection | **PASS** (Phase 2, `test_keys_cli.py`) |
+| AC-2.3 | Rate limiting enforced | 429 + Retry-After tests | **PASS** (Phase 2) |
+| AC-2.4 | Input limits enforced (body, prompt, max_tokens) | 400/413 tests | **PASS** (Phase 2) |
+| AC-2.5 | Request IDs generated and logged | log sample | **PASS** (Phase 2) |
+| AC-2.6 | Error normalization, no internal leakage | error test output | **PASS** (Phase 2) |
+| AC-2.7 | `/health` and `/ready` behave correctly | test output | **PASS** (Phase 2) |
+| AC-2.8 | Graceful shutdown drains requests | test/runbook | **PARTIAL** (uvicorn drain + lifespan close; runbook in Phase 3) |
 
 ## 3. Quality gates
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-3.1 | Unit tests pass | CI log | NOT TESTED |
-| AC-3.2 | Integration tests pass (fake upstream) | CI log | NOT TESTED |
-| AC-3.3 | Security tests pass | CI log | NOT TESTED |
-| AC-3.4 | Lint/format/type checks pass | CI log | NOT TESTED |
-| AC-3.5 | Dependency + container scans clean or triaged | CI log | NOT TESTED |
-| AC-3.6 | Docker images build | CI/build log | NOT TESTED |
-| AC-3.7 | Docker Compose brings up the stack | run log | NOT TESTED |
+| AC-3.1 | Unit tests pass | CI log | **PASS** (local Phase 2; CI authored) |
+| AC-3.2 | Integration tests pass (fake upstream) | CI log | **PASS** (local Phase 2; CI authored) |
+| AC-3.3 | Security tests pass | CI log | **PASS** (local Phase 2; CI authored) |
+| AC-3.4 | Lint/format/type checks pass | CI log | **PASS** (ruff + mypy clean, Phase 2; CI authored) |
+| AC-3.5 | Dependency + container scans clean or triaged | CI log | **PASS** (pip-audit clean, Phase 2; container scan Phase 3) |
+| AC-3.6 | Docker images build | CI/build log | NOT TESTED (no Docker in sandbox) |
+| AC-3.7 | Docker Compose brings up the stack | run log | NOT TESTED (GPU host, Phase 3) |
 
 ## 4. Observability
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-4.1 | Gateway metrics collected | Prometheus target up + sample | NOT TESTED |
+| AC-4.1 | Gateway metrics collected | Prometheus target up + sample | **PASS** (`/metrics` smoke; scrape config in Phase 4) |
 | AC-4.2 | vLLM metrics collected | Phase 1 report §8 | **PASS** |
 | AC-4.3 | GPU metrics collected (DCGM) | scrape output | NOT TESTED (nvidia-smi only in Phase 1) |
 | AC-4.4 | Grafana dashboards show real data | dashboard link/screenshot | NOT TESTED |
-| AC-4.5 | Structured logs without secrets/prompts | log sample | NOT TESTED |
+| AC-4.5 | Structured logs without secrets/prompts | log sample | **PASS** (Phase 2 JSON logs) |
 
 ## 5. Performance
 

@@ -1,0 +1,18 @@
+# Keep build context small; the gateway image only needs apps/gateway.
+.git
+.venv
+**/.venv
+**/__pycache__
+**/*.pyc
+.arena
+.env
+benchmarks
+docs
+infrastructure/runpod
+infrastructure/terraform
+monitoring
+evaluations
+tests
+scripts
+*.md
+!apps/gateway/README.md

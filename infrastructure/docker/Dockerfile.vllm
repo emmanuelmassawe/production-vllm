@@ -1,0 +1,12 @@
+# vLLM OpenAI-compatible server (GPU required).
+# NOTE: not buildable/tested in the CPU sandbox; the base image is pulled at
+# deploy time. Validate the entrypoint and flags during Phase 3 deployment.
+#
+# Build (optional; plain pull also works):
+#   docker build -f infrastructure/docker/Dockerfile.vllm -t vllm-server:local .
+ARG VLLM_VERSION=0.36.0
+FROM vllm/vllm-openai:${VLLM_VERSION}
+
+# Model, quantization and serving flags are supplied by docker-compose.yml and
+# reflect the validated Phase 1 configuration (Qwen2.5-7B-Instruct-AWQ on T4).
+# No model weights or secrets are baked into this image.
