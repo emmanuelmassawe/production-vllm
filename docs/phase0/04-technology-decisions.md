@@ -16,7 +16,9 @@ implemented; this document records the Phase 0 proposals.
 - **Trade-offs:** heavy dependency footprint (torch 2.14.0); very new release
   line; GPU-only for real workloads.
 - **Rollback:** pin `0.35.0` (released 2026-12-08) if 0.36.0 shows instability.
-- **Status:** proposed.
+- **Status:** **validated (Phase 1, 2026-12-29)** — vLLM 0.36.0 installed and
+  served Qwen2.5-7B-Instruct-AWQ on a Colab T4 (sm_75) with CUDA 13.0. Rollback
+  not needed so far. See `benchmarks/results/phase1-validation-report.md`.
 
 ## ADR-002 — Gateway: FastAPI + Pydantic v2 + httpx (selected)
 
@@ -102,7 +104,11 @@ Candidate matrix (quality vs memory vs speed; all require Phase 1 measurement):
   quality where memory allows.
 - **Licensing:** verify each model's license before production use (Qwen is
   permissive; Llama has acceptable-use terms).
-- **Status:** proposed, pending Phase 1 hardware measurement.
+- **Status:** **validated for the 7B class (Phase 1, 2026-12-29)** —
+  `Qwen/Qwen2.5-7B-Instruct-AWQ` (5.58 GB) loaded on a 16 GB T4 at
+  `gpu-memory-utilization=0.85`, `max_model_len=8192`, `max_num_seqs=8`, leaving
+  ~3.4 GB headroom. Production GPU (RTX 4090 24 GB) is expected to allow more
+  concurrency; final tuning in Phase 5.
 
 ## ADR-008 — Public demo: separate Hugging Face Space (deferred, isolated)
 

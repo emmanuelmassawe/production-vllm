@@ -30,9 +30,10 @@ htmlcov/
 node_modules/
 
 # --- Benchmark & eval artifacts (keep small fixtures only) ---
+# Raw run outputs are generated; curated validation/benchmark REPORTS are kept.
 benchmarks/results/*.json
 benchmarks/results/*.csv
-benchmarks/results/*.md
+!benchmarks/results/*.md
 !benchmarks/results/.gitkeep
 evaluations/results/*
 !evaluations/results/.gitkeep

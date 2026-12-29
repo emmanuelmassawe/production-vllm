@@ -12,21 +12,20 @@ GPU infrastructure and require explicit approval.
 - Create `AGENTS.md` and repository skeleton. ✅
 - **GATE:** approved. Decisions D1–D6 fixed as recorded in the Phase 0 README.
 
-## Phase 1 — GPU & Model Validation (Colab, user-driven) — NOTEBOOK READY
+## Phase 1 — GPU & Model Validation ✅ PASS (2026-12-29)
 
-- Colab notebook authored:
-  `benchmarks/notebooks/phase1_colab_validation.ipynb`
-  (regenerate with `build_phase1_notebook.py`).
-- It inspects GPU/CUDA/RAM/disk, installs pinned vLLM 0.36.0, loads
-  Qwen2.5-7B-Instruct AWQ, runs non-streaming and streaming inference, captures a
-  first benchmark, and records memory headroom.
-- Run instructions: [10-phase1-colab-guide.md](10-phase1-colab-guide.md).
-- **Constraint:** free T4 only; no paid compute without approval.
-- **Evidence:** notebook output, measured TTFT/TPOT, GPU memory, load success.
-- **GATE:** user runs the notebook and shares results; agent writes a validation
-  report. Model and quantization confirmed before Phase 2 config is finalized.
+- Notebook: `benchmarks/notebooks/phase1_colab_validation.ipynb` (executed in
+  Colab, free T4; committed as `5cdcf65` / `549d828`).
+- Report: `benchmarks/results/phase1-validation-report.md`.
+- **Measured:** T4 sm_75, CUDA 13.0, vLLM 0.36.0 install (193 s),
+  Qwen2.5-7B-Instruct-AWQ load (`ready_s` 140), real inference + streaming,
+  TTFT 50–96 ms, TPOT 21–24 ms, ~42 output tok/s, GPU 11865/15360 MiB,
+  vLLM metrics exposed.
+- **Constraint honoured:** free tier only; $0 spent.
+- **GATE:** **approved by execution**; model + quantization confirmed
+  (AWQ INT4 on 16 GB T4 with ~3.4 GB headroom). Phase 2 may proceed.
 
-## Phase 2 — Core Inference Platform (CPU-testable + config authored)
+## Phase 2 — Core Inference Platform (CPU-testable + config authored) — READY
 
 - Gateway: config, auth (hashed keys), validation, rate limiting, concurrency,
   proxy (stream + non-stream), error normalization, health/ready, metrics,

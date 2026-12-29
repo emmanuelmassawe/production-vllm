@@ -1,20 +1,26 @@
 # 09 — Acceptance Criteria
 
-Completion states: **PASS** (evidence attached), **FAIL** (evidence of failure),
-**BLOCKED** (cannot run, dependency missing), **NOT TESTED** (no run performed).
+Completion states: **PASS** (evidence attached), **PARTIAL** (some evidence),
+**FAIL** (evidence of failure), **BLOCKED** (cannot run, dependency missing),
+**NOT TESTED** (no run performed).
+
 Per `agent.md` §21, no GPU item may be PASS without a real GPU run, and no
 scalability/HA claim without load-test evidence.
+
+**Phase 1 evidence:** `benchmarks/results/phase1-validation-report.md` and the
+executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
+(Colab free T4, 2026-12-29).
 
 ## 1. Inference
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-1.1 | Selected model loads on target GPU | Phase 1 notebook output (load log, memory) | NOT TESTED |
-| AC-1.2 | vLLM serves real inference | curl/OpenAI request + response | NOT TESTED |
-| AC-1.3 | OpenAI-compatible `/v1/chat/completions` works | request/response pair | NOT TESTED |
-| AC-1.4 | `/v1/completions` works | request/response pair | NOT TESTED |
-| AC-1.5 | Streaming works (SSE, `[DONE]`) | streamed capture | NOT TESTED |
-| AC-1.6 | `/v1/models` works | response | NOT TESTED |
+| AC-1.1 | Selected model loads on target GPU | Phase 1 report §4–5 | **PASS** |
+| AC-1.2 | vLLM serves real inference | Phase 1 report §6 | **PASS** |
+| AC-1.3 | OpenAI-compatible `/v1/chat/completions` works | Phase 1 report §6 | **PASS** |
+| AC-1.4 | `/v1/completions` works | request/response pair | **NOT TESTED** (chat only) |
+| AC-1.5 | Streaming works (SSE, `[DONE]`) | Phase 1 report §6 | **PASS** (`[DONE]` not explicitly captured) |
+| AC-1.6 | `/v1/models` works | Phase 1 report §5 | **PASS** |
 
 ## 2. Gateway
 
@@ -46,8 +52,8 @@ scalability/HA claim without load-test evidence.
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
 | AC-4.1 | Gateway metrics collected | Prometheus target up + sample | NOT TESTED |
-| AC-4.2 | vLLM metrics collected | scrape output | NOT TESTED |
-| AC-4.3 | GPU metrics collected (DCGM) | scrape output | NOT TESTED |
+| AC-4.2 | vLLM metrics collected | Phase 1 report §8 | **PASS** |
+| AC-4.3 | GPU metrics collected (DCGM) | scrape output | NOT TESTED (nvidia-smi only in Phase 1) |
 | AC-4.4 | Grafana dashboards show real data | dashboard link/screenshot | NOT TESTED |
 | AC-4.5 | Structured logs without secrets/prompts | log sample | NOT TESTED |
 
@@ -55,14 +61,14 @@ scalability/HA claim without load-test evidence.
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-5.1 | TTFT measured | benchmark result + metadata | NOT TESTED |
-| AC-5.2 | TPOT measured | benchmark result | NOT TESTED |
-| AC-5.3 | P50/P95/P99 measured | benchmark result | NOT TESTED |
+| AC-5.1 | TTFT measured | Phase 1 report §7 (single run) | **PASS** (concurrency 1) |
+| AC-5.2 | TPOT measured | Phase 1 report §7 (single run) | **PASS** (concurrency 1) |
+| AC-5.3 | P50/P95/P99 measured | benchmark result | NOT TESTED (needs ramp) |
 | AC-5.4 | Throughput measured at concurrency ramp | benchmark result | NOT TESTED |
-| AC-5.5 | Output/total tokens per second measured | benchmark result | NOT TESTED |
-| AC-5.6 | GPU utilization/memory measured | benchmark + DCGM | NOT TESTED |
+| AC-5.5 | Output/total tokens per second measured | Phase 1 report §7 | **PASS** (single run) |
+| AC-5.6 | GPU utilization/memory measured | Phase 1 report §7 | **PASS** (nvidia-smi, single run) |
 | AC-5.7 | Error rate measured under load | benchmark result | NOT TESTED |
-| AC-5.8 | Results reproducible (recorded command/metadata) | scripts + result files | NOT TESTED |
+| AC-5.8 | Results reproducible (recorded command/metadata) | scripts + result files | **PARTIAL** (one recorded run) |
 | AC-5.9 | Configuration comparison backed by measurements | two+ runs | NOT TESTED |
 
 ## 6. Security & reliability
@@ -106,5 +112,8 @@ scalability/HA claim without load-test evidence.
 
 ## 10. Current status
 
-Phase 0 is complete as documentation. Everything above is `NOT TESTED` except
-the Phase 0 deliverables themselves. Next gate: user approval to start Phase 1.
+- **Phase 1: PASS.** Inference, streaming, `/v1/models`, vLLM metrics, and
+  single-request TTFT/TPOT/throughput/GPU measurements are evidenced.
+- **Not yet covered:** `/v1/completions`, concurrency ramp, percentiles, gateway
+  behaviour, DCGM scraping, security tests, deployment.
+- Next gate: Phase 2 (core gateway) approval.

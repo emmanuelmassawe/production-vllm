@@ -63,10 +63,12 @@ here until the user approves the proposal.
 
 ## Current status
 
-**Phase 0: approved.** Phase 1 is ready to run by the user in Colab.
+**Phase 0: approved.** **Phase 1: PASS (2026-12-29).**
 
-- Notebook: `benchmarks/notebooks/phase1_colab_validation.ipynb`
+- Notebook (executed): `benchmarks/notebooks/phase1_colab_validation.ipynb`
+- Phase 1 report: `benchmarks/results/phase1-validation-report.md`
 - Guide: [10-phase1-colab-guide.md](10-phase1-colab-guide.md)
 
-The user runs the notebook and pastes the report back. No paid compute, no
-deployment, and no GPU claims are made until real output is received.
+Phase 1 measured a real Colab T4: vLLM 0.36.0, Qwen2.5-7B-Instruct-AWQ,
+TTFT 50–96 ms, TPOT 21–24 ms, ~42 output tok/s, GPU 11865/15360 MiB, vLLM
+metrics exposed. $0 spent. **Next: Phase 2 (gateway), pending approval.**
