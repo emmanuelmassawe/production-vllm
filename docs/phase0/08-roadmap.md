@@ -1,0 +1,90 @@
+# 08 — Implementation Roadmap
+
+Gated phases per `agent.md` §19. Each phase ends with a STOP and approval request.
+Phases 0–2 are CPU-only (except Phase 1 GPU validation). Phases 3+ involve real
+GPU infrastructure and require explicit approval.
+
+## Phase 0 — Discovery & Architecture ✅ (this document set)
+
+- Inspect environment and repository. ✅ (see 01)
+- Produce requirements, HLD/LLD, technology decisions, risk assessment, threat
+  model, cost estimate, acceptance criteria, roadmap. ✅
+- Create `AGENTS.md` and repository skeleton. ✅
+- **GATE:** user approval of the proposal and of decision points D1–D6.
+
+## Phase 1 — GPU & Model Validation (Colab, user-driven)
+
+- Author a Colab notebook that: inspects GPU/CUDA/RAM/disk, installs pinned
+  vLLM 0.36.0, loads the chosen model + quantization, runs non-streaming and
+  streaming inference, captures a first benchmark, and records memory headroom.
+- No paid compute without approval (free T4 first).
+- **Evidence:** notebook output, measured TTFT/TPOT, GPU memory, load success.
+- **GATE:** user runs the notebook and shares results; agent writes a validation
+  report. Model and quantization confirmed before Phase 2 config is finalized.
+
+## Phase 2 — Core Inference Platform (CPU-testable + config authored)
+
+- Gateway: config, auth (hashed keys), validation, rate limiting, concurrency,
+  proxy (stream + non-stream), error normalization, health/ready, metrics,
+  structured logging, request IDs.
+- vLLM serving config (args, env) reflecting Phase 1 evidence.
+- Unit + integration tests against a fake upstream; security tests.
+- Dockerfiles (gateway, vLLM), Compose skeleton, `.env.example`.
+- **Tests:** `pytest` green; lint/format/type checks green.
+- **GATE:** report changed files, test results, limitations. GPU items remain
+  `NOT TESTED`.
+
+## Phase 3 — Infrastructure & Deployment (RunPod, approval required)
+
+- RunPod deployment assets, secure networking, persistent volumes, restart
+  policies, deployment + rollback runbook.
+- **No deployment or spend without explicit approval.**
+- **GATE:** user approves deployment plan and budget.
+
+## Phase 4 — Observability (approval required for GPU host)
+
+- Prometheus scrape config, Grafana dashboards (API, LLM, GPU, infra), alert
+  rules, log pipeline.
+- Validate with real scrapes; screenshot real dashboards only.
+- **GATE:** report observed metrics; mark uncollected series as missing.
+
+## Phase 5 — Performance Engineering (approval required for GPU host)
+
+- Benchmark suite + datasets; run workloads (short/medium/long prompts, short/long
+  outputs, concurrency ramp, streaming).
+- Analyze TTFT, TPOT, P50/P95/P99, throughput, GPU util/memory, error rate.
+- Tune `gpu-memory-utilization`, `max-num-seqs`, chunked prefill, prefix caching
+  based on evidence; document each change.
+- Cost per request / per 1k output tokens from real runs.
+- **GATE:** benchmark report with reproducible commands and metadata.
+
+## Phase 6 — Security & Reliability Validation
+
+- Execute the security test plan; run failure scenarios (upstream down, timeout,
+  GPU OOM, rate-limit storm, key revocation).
+- Document unresolved risks and recovery procedures.
+- **GATE:** security report; all critical findings closed or accepted in writing.
+
+## Phase 7 — Public Demo (Hugging Face ZeroGPU, isolated)
+
+- Evaluate ZeroGPU constraints; build a demo Space separate from production
+  infrastructure; label clearly as a demo.
+- **GATE:** demo link + explicit separation statement.
+
+## Phase 8 — Production Readiness Review
+
+- Final report with PASS / FAIL / BLOCKED / NOT TESTED classification for every
+  acceptance criterion in [09](09-acceptance-criteria.md).
+- Do not mark production-ready while critical items are unresolved.
+- **GATE:** user sign-off.
+
+## Parallel / continuous
+
+- CI workflows from Phase 2 onward.
+- Documentation updated in the same change as code.
+- ADRs added when decisions are implemented.
+
+## Definition of done per phase
+
+Tests run → outputs inspected → changed files reported → test results reported →
+known limitations reported → approval requested. No phase skipped.
