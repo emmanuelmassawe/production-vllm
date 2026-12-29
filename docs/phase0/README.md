@@ -21,6 +21,7 @@ here until the user approves the proposal.
 | 07 | [Cost Estimate](07-cost-estimate.md) | Indicative GPU costs, cost-per-token math, optimization levers |
 | 08 | [Roadmap](08-roadmap.md) | Phased plan with hard STOP gates |
 | 09 | [Acceptance Criteria](09-acceptance-criteria.md) | Verifiable completion criteria and evidence required |
+| 10 | [Phase 1 Colab Guide](10-phase1-colab-guide.md) | How to run the GPU validation notebook and report results |
 
 ## Environment summary (measured 2026-12-29)
 
@@ -49,19 +50,23 @@ here until the user approves the proposal.
    Python `>=3.11,<3.15` and `torch==2.14.0`. This is very new; a fallback pin to
    `0.35.0` is pre-approved if Phase 1 finds incompatibilities.
 
-## Decision points requiring user input
+## Decisions (approved 2026-12-29)
 
-| ID | Decision | Options | Recommendation |
-|---|---|---|---|
-| D1 | Phase 1 validation model | Qwen2.5-7B-Instruct AWQ / Qwen2.5-3B-Instruct bf16 / Llama-3.2-3B-Instruct bf16 | Qwen2.5-7B-Instruct AWQ on a Colab T4 (16 GB) |
-| D2 | Colab tier | Free T4 / paid T4 / paid L4 / paid A100 | Free T4 first; upgrade only if 7B does not fit |
-| D3 | Production GPU target | RTX 4090 / A100 40GB / A100 80GB / L40S | RTX 4090 for cost; A100 80GB if context/throughput demands |
-| D4 | Quantization for production | FP8 / AWQ INT4 / GPTQ INT4 / bf16 | AWQ INT4 (quality/size balance); FP8 on Hopper if available |
-| D5 | Gateway rate-limiter scope | In-memory single replica / Redis-backed | In-memory now; document Redis path for horizontal scale |
-| D6 | Approval to spend on Phase 1 Colab compute | none / free tier only / paid tier approved | free tier only, escalate on evidence |
+| ID | Decision | Approved value |
+|---|---|---|
+| D1 | Phase 1 validation model | **Qwen2.5-7B-Instruct AWQ** (AWQ INT4) |
+| D2 | Colab tier | **Free T4 only** — no paid compute |
+| D3 | Production GPU target | **RTX 4090 24 GB** (revisit after Phase 5 measurements) |
+| D4 | Quantization for production | AWQ INT4 (FP8 considered if hardware supports it) |
+| D5 | Gateway rate-limiter scope | In-memory single replica; Redis path documented for horizontal scale |
+| D6 | Phase 1 approval | **Approved — free tier only** |
 
-## What happens on approval
+## Current status
 
-Phase 1 begins: a Colab notebook is authored to inspect GPU/CUDA/RAM, install the
-pinned vLLM, load the chosen model, run a real inference + streaming check, and
-capture a first benchmark. No paid compute and no deployment without approval.
+**Phase 0: approved.** Phase 1 is ready to run by the user in Colab.
+
+- Notebook: `benchmarks/notebooks/phase1_colab_validation.ipynb`
+- Guide: [10-phase1-colab-guide.md](10-phase1-colab-guide.md)
+
+The user runs the notebook and pastes the report back. No paid compute, no
+deployment, and no GPU claims are made until real output is received.

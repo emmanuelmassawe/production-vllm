@@ -4,20 +4,24 @@ Gated phases per `agent.md` §19. Each phase ends with a STOP and approval reque
 Phases 0–2 are CPU-only (except Phase 1 GPU validation). Phases 3+ involve real
 GPU infrastructure and require explicit approval.
 
-## Phase 0 — Discovery & Architecture ✅ (this document set)
+## Phase 0 — Discovery & Architecture ✅ APPROVED (2026-12-29)
 
 - Inspect environment and repository. ✅ (see 01)
 - Produce requirements, HLD/LLD, technology decisions, risk assessment, threat
   model, cost estimate, acceptance criteria, roadmap. ✅
 - Create `AGENTS.md` and repository skeleton. ✅
-- **GATE:** user approval of the proposal and of decision points D1–D6.
+- **GATE:** approved. Decisions D1–D6 fixed as recorded in the Phase 0 README.
 
-## Phase 1 — GPU & Model Validation (Colab, user-driven)
+## Phase 1 — GPU & Model Validation (Colab, user-driven) — NOTEBOOK READY
 
-- Author a Colab notebook that: inspects GPU/CUDA/RAM/disk, installs pinned
-  vLLM 0.36.0, loads the chosen model + quantization, runs non-streaming and
-  streaming inference, captures a first benchmark, and records memory headroom.
-- No paid compute without approval (free T4 first).
+- Colab notebook authored:
+  `benchmarks/notebooks/phase1_colab_validation.ipynb`
+  (regenerate with `build_phase1_notebook.py`).
+- It inspects GPU/CUDA/RAM/disk, installs pinned vLLM 0.36.0, loads
+  Qwen2.5-7B-Instruct AWQ, runs non-streaming and streaming inference, captures a
+  first benchmark, and records memory headroom.
+- Run instructions: [10-phase1-colab-guide.md](10-phase1-colab-guide.md).
+- **Constraint:** free T4 only; no paid compute without approval.
 - **Evidence:** notebook output, measured TTFT/TPOT, GPU memory, load success.
 - **GATE:** user runs the notebook and shares results; agent writes a validation
   report. Model and quantization confirmed before Phase 2 config is finalized.
