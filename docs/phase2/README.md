@@ -38,6 +38,7 @@ Run in `apps/gateway/.venv` (pins: fastapi 0.170.3, pydantic 2.14.4, pydantic-se
 | Lint | `ruff check apps/gateway` | **All checks passed** |
 | Types | `mypy apps/gateway/src/gateway` | **no issues in 13 files** |
 | Dependency audit | `pip-audit -r requirements.txt --disable-pip --no-deps` | **No known vulnerabilities found** |
+| CI (GitHub Actions) | run 52605320894 on PR #2 | **PASS** in 31 s (ruff, mypy, pytest, pip-audit) |
 | Server smoke | `gateway` (no upstream) | `/health` 200, `/metrics` 200, `/ready` 503 (upstream down — expected), unauthenticated POST → 401 |
 | Keys CLI smoke | `gateway-keys create/list/revoke` | secret shown once; store contains `salt`+`hash` only |
 
@@ -55,7 +56,7 @@ Integration tests exercise a mock vLLM upstream (`httpx.MockTransport`) — auth
 | AC-2.6 | Error normalization, no internal leakage | **PASS** (OpenAI-style errors; 500 handler returns generic message; secret-not-echoed test) |
 | AC-2.7 | `/health` and `/ready` behave correctly | **PASS** (ready reflects upstream; 503 when down) |
 | AC-2.8 | Graceful shutdown drains requests | **PARTIAL** — uvicorn drains in-flight requests and lifespan closes the proxy client; no automated shutdown test (verified manually in smoke run). Full runbook evidence deferred to Phase 3. |
-| AC-3.1–3.5 | Unit/integration/security/lint/types/audit | **PASS** (local; CI workflow authored — see limitations) |
+| AC-3.1–3.5 | Unit/integration/security/lint/types/audit | **PASS** (GitHub Actions run 52605320894, 31 s) |
 | AC-3.6 | Docker images build | **NOT TESTED** (no Docker daemon in sandbox) |
 | AC-3.7 | Compose brings up stack | **NOT TESTED** (requires GPU host, Phase 3) |
 | AC-4.5 | Structured logs without secrets/prompts | **PASS** (JSON logs carry request IDs, method, path, status; no body content) |
@@ -65,7 +66,7 @@ Integration tests exercise a mock vLLM upstream (`httpx.MockTransport`) — auth
 1. **Token pre-limit is char-based** (`len//4` estimate); exact tokenizer accounting happens upstream. TPM budgeting includes `max_tokens`.
 2. **In-memory rate limiting per replica** (decision D5): correct for a single gateway; Redis path documented for horizontal scale.
 3. **Streaming usage accounting** relies on the upstream sending a final `usage` chunk (`stream_options.include_usage` is added to upstream payloads).
-4. **Docker/Compose authored but not executed** — sandbox has no Docker. CI will run the test suite on push; image builds are validated in Phase 3.
+4. **Docker/Compose authored but not executed** — sandbox has no Docker. CI **passed** on GitHub Actions (ruff, mypy, pytest, pip-audit); image builds are validated in Phase 3.
 5. **Proxy-hop overhead unmeasured** — CPU-only sandbox cannot measure production latency; Phase 5 benchmarks on GPU.
 6. **Single-node, no HA** — consistent with Phase 0 scope decisions.
 

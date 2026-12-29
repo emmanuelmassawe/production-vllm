@@ -39,11 +39,11 @@ executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-3.1 | Unit tests pass | CI log | **PASS** (local Phase 2; CI authored) |
-| AC-3.2 | Integration tests pass (fake upstream) | CI log | **PASS** (local Phase 2; CI authored) |
-| AC-3.3 | Security tests pass | CI log | **PASS** (local Phase 2; CI authored) |
-| AC-3.4 | Lint/format/type checks pass | CI log | **PASS** (ruff + mypy clean, Phase 2; CI authored) |
-| AC-3.5 | Dependency + container scans clean or triaged | CI log | **PASS** (pip-audit clean, Phase 2; container scan Phase 3) |
+| AC-3.1 | Unit tests pass | CI log | **PASS** (Phase 2 CI run 52605320894) |
+| AC-3.2 | Integration tests pass (fake upstream) | CI log | **PASS** (Phase 2 CI run 52605320894) |
+| AC-3.3 | Security tests pass | CI log | **PASS** (Phase 2 CI run 52605320894) |
+| AC-3.4 | Lint/format/type checks pass | CI log | **PASS** (Phase 2 CI run 52605320894) |
+| AC-3.5 | Dependency + container scans clean or triaged | CI log | **PASS** (pip-audit clean, CI run 52605320894; container scan Phase 3) |
 | AC-3.6 | Docker images build | CI/build log | NOT TESTED (no Docker in sandbox) |
 | AC-3.7 | Docker Compose brings up the stack | run log | NOT TESTED (GPU host, Phase 3) |
 

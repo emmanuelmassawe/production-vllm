@@ -37,7 +37,7 @@ GPU infrastructure and require explicit approval.
 - **GATE:** report changed files, test results, limitations. GPU items remain
   `NOT TESTED`.
 
-## Phase 3 — Infrastructure & Deployment (RunPod, approval required)
+## Phase 3 — Infrastructure & Deployment (RunPod, approval required) — PLAN READY (approval required)
 
 - RunPod deployment assets, secure networking, persistent volumes, restart
   policies, deployment + rollback runbook.
