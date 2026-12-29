@@ -1,0 +1,110 @@
+# 09 — Acceptance Criteria
+
+Completion states: **PASS** (evidence attached), **FAIL** (evidence of failure),
+**BLOCKED** (cannot run, dependency missing), **NOT TESTED** (no run performed).
+Per `agent.md` §21, no GPU item may be PASS without a real GPU run, and no
+scalability/HA claim without load-test evidence.
+
+## 1. Inference
+
+| # | Criterion | Evidence required | State |
+|---|---|---|---|
+| AC-1.1 | Selected model loads on target GPU | Phase 1 notebook output (load log, memory) | NOT TESTED |
+| AC-1.2 | vLLM serves real inference | curl/OpenAI request + response | NOT TESTED |
+| AC-1.3 | OpenAI-compatible `/v1/chat/completions` works | request/response pair | NOT TESTED |
+| AC-1.4 | `/v1/completions` works | request/response pair | NOT TESTED |
+| AC-1.5 | Streaming works (SSE, `[DONE]`) | streamed capture | NOT TESTED |
+| AC-1.6 | `/v1/models` works | response | NOT TESTED |
+
+## 2. Gateway
+
+| # | Criterion | Evidence required | State |
+|---|---|---|---|
+| AC-2.1 | API key auth enforced | security tests (401 cases) | NOT TESTED |
+| AC-2.2 | Keys hashed at rest | code review + store inspection | NOT TESTED |
+| AC-2.3 | Rate limiting enforced | 429 + Retry-After tests | NOT TESTED |
+| AC-2.4 | Input limits enforced (body, prompt, max_tokens) | 400/413 tests | NOT TESTED |
+| AC-2.5 | Request IDs generated and logged | log sample | NOT TESTED |
+| AC-2.6 | Error normalization, no internal leakage | error test output | NOT TESTED |
+| AC-2.7 | `/health` and `/ready` behave correctly | test output | NOT TESTED |
+| AC-2.8 | Graceful shutdown drains requests | test/runbook | NOT TESTED |
+
+## 3. Quality gates
+
+| # | Criterion | Evidence required | State |
+|---|---|---|---|
+| AC-3.1 | Unit tests pass | CI log | NOT TESTED |
+| AC-3.2 | Integration tests pass (fake upstream) | CI log | NOT TESTED |
+| AC-3.3 | Security tests pass | CI log | NOT TESTED |
+| AC-3.4 | Lint/format/type checks pass | CI log | NOT TESTED |
+| AC-3.5 | Dependency + container scans clean or triaged | CI log | NOT TESTED |
+| AC-3.6 | Docker images build | CI/build log | NOT TESTED |
+| AC-3.7 | Docker Compose brings up the stack | run log | NOT TESTED |
+
+## 4. Observability
+
+| # | Criterion | Evidence required | State |
+|---|---|---|---|
+| AC-4.1 | Gateway metrics collected | Prometheus target up + sample | NOT TESTED |
+| AC-4.2 | vLLM metrics collected | scrape output | NOT TESTED |
+| AC-4.3 | GPU metrics collected (DCGM) | scrape output | NOT TESTED |
+| AC-4.4 | Grafana dashboards show real data | dashboard link/screenshot | NOT TESTED |
+| AC-4.5 | Structured logs without secrets/prompts | log sample | NOT TESTED |
+
+## 5. Performance
+
+| # | Criterion | Evidence required | State |
+|---|---|---|---|
+| AC-5.1 | TTFT measured | benchmark result + metadata | NOT TESTED |
+| AC-5.2 | TPOT measured | benchmark result | NOT TESTED |
+| AC-5.3 | P50/P95/P99 measured | benchmark result | NOT TESTED |
+| AC-5.4 | Throughput measured at concurrency ramp | benchmark result | NOT TESTED |
+| AC-5.5 | Output/total tokens per second measured | benchmark result | NOT TESTED |
+| AC-5.6 | GPU utilization/memory measured | benchmark + DCGM | NOT TESTED |
+| AC-5.7 | Error rate measured under load | benchmark result | NOT TESTED |
+| AC-5.8 | Results reproducible (recorded command/metadata) | scripts + result files | NOT TESTED |
+| AC-5.9 | Configuration comparison backed by measurements | two+ runs | NOT TESTED |
+
+## 6. Security & reliability
+
+| # | Criterion | Evidence required | State |
+|---|---|---|---|
+| AC-6.1 | No secrets in Git | repo scan + CI secret scan | NOT TESTED |
+| AC-6.2 | No public vLLM exposure | network/compose review | NOT TESTED |
+| AC-6.3 | Threat model maintained | `docs/security.md` | NOT TESTED |
+| AC-6.4 | Failure scenarios behave as designed | test/runbook output | NOT TESTED |
+| AC-6.5 | Rollback procedure documented + dry-run | runbook | NOT TESTED |
+| AC-6.6 | Recovery procedures documented | runbook | NOT TESTED |
+
+## 7. Operations & docs
+
+| # | Criterion | Evidence required | State |
+|---|---|---|---|
+| AC-7.1 | Deployment instructions documented | `docs/deployment.md` | NOT TESTED |
+| AC-7.2 | Runbook + troubleshooting documented | `docs/operations-runbook.md`, `docs/troubleshooting.md` | NOT TESTED |
+| AC-7.3 | Cost analysis with real measurements | `docs/cost-analysis.md` | NOT TESTED |
+| AC-7.4 | Benchmark methodology documented | `docs/benchmarking.md` | NOT TESTED |
+| AC-7.5 | Model evaluation documented | `docs/model-evaluation.md` | NOT TESTED |
+| AC-7.6 | ADRs for major decisions | `docs/adr/` | NOT TESTED |
+| AC-7.7 | README complete and accurate | README | NOT TESTED |
+
+## 8. Deployment
+
+| # | Criterion | Evidence required | State |
+|---|---|---|---|
+| AC-8.1 | RunPod deployment works | deployment log | BLOCKED (approval) |
+| AC-8.2 | Public demo separate and labeled | demo link | NOT TESTED |
+| AC-8.3 | Production readiness review signed off | Phase 8 report | BLOCKED |
+
+## 9. Honesty constraints (from agent.md §21)
+
+- No fabricated benchmarks, test results, or screenshots.
+- No GPU claims from CPU-only runs.
+- No scalability claims without load tests.
+- No HA claims without implementing and validating it.
+- No paid infrastructure or deployment without approval.
+
+## 10. Current status
+
+Phase 0 is complete as documentation. Everything above is `NOT TESTED` except
+the Phase 0 deliverables themselves. Next gate: user approval to start Phase 1.
