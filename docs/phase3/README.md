@@ -101,12 +101,10 @@ fake vLLM (`tools/fake_vllm.py`, :8000) + real gateway (:8001): `smoke.py` **9/9
 `overhead.py` gateway median 14.57 ms vs direct 11.44 ms → **3.13 ms median proxy-hop delta** (n=15, local CPU —
 production numbers must be measured on the GPU pod per RUNBOOK §4).
 
-## 9. Execution flow (operator = user, per decision)
+## 9. Execution outcome (2026-12-30)
 
-1. User creates the pod (RUNBOOK §1) and runs `bootstrap_native.sh` (§2).
-2. User pastes smoke/overhead/shutdown/external-URL outputs to the agent (§4).
-3. Agent transcribes results into `benchmarks/results/phase3-report.md`;
-   AC-3.6 (CI docker job), AC-1.4, AC-2.8 states updated; AC-3.7 stays
-   NOT TESTED on RunPod (no DinD) and is re-scoped to a Docker-capable host.
-4. Pod stopped; cost recorded against the approved $10 cap.
+1. ✅ Pod created and bootstrapped (RTX A5000, Community; gateway on :8002 — 8001 is held by RunPod's port agent).
+2. ✅ Smoke **9/9 on the real pod** (AC-1.4 closed; live 429 + Retry-After); overhead **7.72 ms** median (n=20); GPU 19.7/24.6 GiB.
+3. ✅ Results transcribed into `benchmarks/results/phase3-report.md`; AC-1.4 → PASS; AC-3.7 stays NOT TESTED (no DinD — native stack validated instead).
+4. ⏳ Pending: graceful-shutdown evidence (AC-2.8), external proxy-URL 401/200 test, cost note; then Stop pod (volume kept).
 

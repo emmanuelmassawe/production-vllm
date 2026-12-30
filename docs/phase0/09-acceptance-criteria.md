@@ -18,7 +18,7 @@ executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
 | AC-1.1 | Selected model loads on target GPU | Phase 1 report §4–5 | **PASS** |
 | AC-1.2 | vLLM serves real inference | Phase 1 report §6 | **PASS** |
 | AC-1.3 | OpenAI-compatible `/v1/chat/completions` works | Phase 1 report §6 | **PASS** |
-| AC-1.4 | `/v1/completions` works | request/response pair | **NOT TESTED** (chat only) |
+| AC-1.4 | `/v1/completions` works | request/response pair | **PASS** (Phase 3 real pod: finish=stop, real text — `benchmarks/results/phase3-report.md`) |
 | AC-1.5 | Streaming works (SSE, `[DONE]`) | Phase 1 report §6 | **PASS** (`[DONE]` not explicitly captured) |
 | AC-1.6 | `/v1/models` works | Phase 1 report §5 | **PASS** |
 
@@ -28,7 +28,7 @@ executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
 |---|---|---|---|
 | AC-2.1 | API key auth enforced | security tests (401 cases) | **PASS** (Phase 2) |
 | AC-2.2 | Keys hashed at rest | code review + store inspection | **PASS** (Phase 2, `test_keys_cli.py`) |
-| AC-2.3 | Rate limiting enforced | 429 + Retry-After tests | **PASS** (Phase 2) |
+| AC-2.3 | Rate limiting enforced | 429 + Retry-After tests | **PASS** (Phase 2 tests + **real pod 429 + Retry-After**, Phase 3 report) |
 | AC-2.4 | Input limits enforced (body, prompt, max_tokens) | 400/413 tests | **PASS** (Phase 2) |
 | AC-2.5 | Request IDs generated and logged | log sample | **PASS** (Phase 2) |
 | AC-2.6 | Error normalization, no internal leakage | error test output | **PASS** (Phase 2) |
@@ -45,7 +45,7 @@ executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
 | AC-3.4 | Lint/format/type checks pass | CI log | **PASS** (Phase 2 CI run 52605320894) |
 | AC-3.5 | Dependency + container scans clean or triaged | CI log | **PASS** (pip-audit clean, CI run 52605320894; container scan Phase 3) |
 | AC-3.6 | Docker images build | CI/build log | **PASS** (CI docker job run 52683832953: gateway image built, compose config validated, container boot + `/health` 200; vLLM image pull validated at deploy time) |
-| AC-3.7 | Docker Compose brings up the stack | run log | NOT TESTED (needs GPU host; compose **config** validated in CI — full `up` re-scoped to a Docker-capable host or deploy-time) |
+| AC-3.7 | Docker Compose brings up the stack | run log | NOT TESTED (RunPod has no DinD; **native stack validated on GPU pod** — `benchmarks/results/phase3-report.md`; compose up re-scoped to a Docker-capable host) |
 
 ## 4. Observability
 
