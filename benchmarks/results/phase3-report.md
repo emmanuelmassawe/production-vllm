@@ -59,7 +59,7 @@ All requests through the gateway returned 200 with structured JSON logs carrying
 
 ## 5. Cost / runtime
 
-- Session spanned several debug iterations (three bootstrap versions); exact bill shown by the RunPod console — to be appended by the operator. A5000 Community pricing is below the approved $10 cap for this phase.
+- **Actual spend: $0.41** (operator-reported, RunPod billing, 2026-12-30) for the full validation session — including model download/load, all debug iterations, smoke + overhead + graceful-shutdown evidence. Approved cap: $10 → **96% under budget**. A5000 Community pricing ≈ $0.29–0.40/h.
 
 ## 6. Limitations
 

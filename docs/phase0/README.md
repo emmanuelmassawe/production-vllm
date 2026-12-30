@@ -84,4 +84,5 @@ Retry-After live, proxy-hop overhead **7.72 ms** median, GPU 19.7/24.6 GiB.
 Report: `benchmarks/results/phase3-report.md` (session fixes in
 `docs/phase3/RUNBOOK.md` §8). **AC-2.8 PASS** (graceful shutdown drained a
 live stream to completion). Optional: external URL test, cost note.
+**Cost: $0.41** of the approved $10 cap.
 **Next: Phase 4 (observability), pending approval.**

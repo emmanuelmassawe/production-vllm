@@ -44,8 +44,8 @@ GPU infrastructure and require explicit approval.
 > (incl. `/v1/completions` — AC-1.4 — and live 429+Retry-After), proxy-hop
 > overhead **7.72 ms** median (n=20), GPU 19.7/24.6 GiB. **AC-2.8 PASS:**
 > SIGTERM during live streaming → drained to `[DONE]` + clean restart.
-> Report: `benchmarks/results/phase3-report.md`. Optional leftovers:
-> external proxy-URL test, cost note.
+> Report: `benchmarks/results/phase3-report.md`. **Cost: $0.41** of the $10
+> cap. Optional leftover: external proxy-URL test.
 
 - RunPod deployment assets, secure networking, persistent volumes, restart
   policies, deployment + rollback runbook.
