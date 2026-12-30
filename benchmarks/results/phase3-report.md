@@ -53,7 +53,7 @@ All requests through the gateway returned 200 with structured JSON logs carrying
 - AC-2.5 (request IDs): every log line carries `request_id` — **confirmed in gateway.log**.
 - AC-2.6 (error normalization): OpenAI-style error codes in responses — **confirmed**.
 - AC-2.7 (health/ready): ready reflects upstream state — **confirmed**.
-- AC-2.8 (graceful shutdown): pending — test specified in RUNBOOK §4.
+- AC-2.8 (graceful shutdown): **PASS** — SIGTERM was sent **during an in-flight 256-token streaming request**; uvicorn drained the stream to completion (`finish_reason=length`, `data: [DONE]` reached the client), logged `Waiting for application shutdown → Application shutdown complete → Finished server process`, and the restarted gateway answered `/health` → `{"status":"ok"}` (2026-12-30, real pod). An earlier no-traffic stop showed the same clean sequence.
 - AC-3.6 (images build): **PASS via CI docker job** (run 52683832953 / 52807373223).
 - AC-3.7 (compose up on GPU host): **NOT TESTED** — RunPod has no Docker-in-Docker; the equivalent **native stack** is what this report validates. Compose up remains for a Docker-capable host.
 

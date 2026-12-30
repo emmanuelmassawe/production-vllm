@@ -82,5 +82,6 @@ Report: `docs/phase2/README.md`.
 gateway on :8002). Smoke **9/9 on the real pod** (AC-1.4 closed), 429 +
 Retry-After live, proxy-hop overhead **7.72 ms** median, GPU 19.7/24.6 GiB.
 Report: `benchmarks/results/phase3-report.md` (session fixes in
-`docs/phase3/RUNBOOK.md` §8). Pending: AC-2.8 shutdown evidence, external
-URL test, cost note. **Next: Phase 4 (observability), pending approval.**
+`docs/phase3/RUNBOOK.md` §8). **AC-2.8 PASS** (graceful shutdown drained a
+live stream to completion). Optional: external URL test, cost note.
+**Next: Phase 4 (observability), pending approval.**
