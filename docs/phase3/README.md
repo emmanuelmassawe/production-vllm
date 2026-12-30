@@ -91,7 +91,7 @@ Option B); Docker/compose evidence (AC-3.6 + config validation, container
 | `scripts/runpod/smoke.py` | Acceptance suite: health, ready, models, chat, **`/v1/completions` (AC-1.4)**, streaming, 401/400/429+Retry-After; JSON output |
 | `scripts/runpod/overhead.py` | Gateway vs direct-vLLM latency (median/p95/mean + delta); JSON output |
 | `tools/fake_vllm.py` | Fake vLLM OpenAI server for CPU-only end-to-end validation |
-| CI `docker` job | Builds `Dockerfile.gateway`, validates compose config, boots the container and checks `/health` (AC-3.6 evidence where Docker exists) |
+| CI `docker` job | Builds `Dockerfile.gateway`, validates compose config, boots the container and checks `/health` — **PASS run 52683832953 (22 s)** = AC-3.6 evidence |
 | compose change | `gateway-keys` named volume + writable `/etc/gateway` in the image — key store persists and works as non-root |
 | gateway fix | `KeyStore` reloads when the file changes on disk: CLI-created keys are picked up by a running gateway **without restart** (found by local E2E run; regression test added — 36 tests pass) |
 
