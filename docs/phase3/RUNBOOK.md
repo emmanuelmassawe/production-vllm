@@ -122,6 +122,14 @@ containers).
 **Keys leaked (e.g. pasted into chat)?** Re-run with `RESET_KEYS=1 bash
 /workspace/bootstrap.sh` - the old store is removed and fresh keys are issued.
 
+**Symptom: port 8001 "busy" although `pkill -9 -f gateway` runs repeatedly and
+no gateway process exists.** Cause: the pod template exposed port 8001, so
+RunPod's own in-pod port-forwarding agent listens on it and always answers
+curl. Do not fight it - move the gateway:
+`GATEWAY_PORT=8002 RESET_KEYS=1 bash /workspace/bootstrap.sh`
+(all URLs in gateway.env, smoke and overhead follow `GATEWAY_PORT`). If the
+external proxy URL is needed, expose the same port in the pod template.
+
 **Model cache location:** bootstrap v2 sets `HF_HOME=/workspace/hf-cache` so
 the 5.6 GB download persists on the kept volume across sessions.
 
