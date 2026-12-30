@@ -1,0 +1,10 @@
+# Pinned runtime dependencies for the gateway service.
+# Generated from pyproject.toml; keep exact versions (no floating).
+fastapi==0.170.3
+pydantic==2.14.4
+pydantic-settings==2.16.4
+uvicorn[standard]==0.58.0
+httpx==0.29.0
+prometheus-client==0.27.0
+structlog==26.1.0
+python-dotenv==1.2.5

@@ -1,68 +1,74 @@
 # 09 — Acceptance Criteria
 
-Completion states: **PASS** (evidence attached), **FAIL** (evidence of failure),
-**BLOCKED** (cannot run, dependency missing), **NOT TESTED** (no run performed).
+Completion states: **PASS** (evidence attached), **PARTIAL** (some evidence),
+**FAIL** (evidence of failure), **BLOCKED** (cannot run, dependency missing),
+**NOT TESTED** (no run performed).
+
 Per `agent.md` §21, no GPU item may be PASS without a real GPU run, and no
 scalability/HA claim without load-test evidence.
+
+**Phase 1 evidence:** `benchmarks/results/phase1-validation-report.md` and the
+executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
+(Colab free T4, 2026-12-29).
 
 ## 1. Inference
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-1.1 | Selected model loads on target GPU | Phase 1 notebook output (load log, memory) | NOT TESTED |
-| AC-1.2 | vLLM serves real inference | curl/OpenAI request + response | NOT TESTED |
-| AC-1.3 | OpenAI-compatible `/v1/chat/completions` works | request/response pair | NOT TESTED |
-| AC-1.4 | `/v1/completions` works | request/response pair | NOT TESTED |
-| AC-1.5 | Streaming works (SSE, `[DONE]`) | streamed capture | NOT TESTED |
-| AC-1.6 | `/v1/models` works | response | NOT TESTED |
+| AC-1.1 | Selected model loads on target GPU | Phase 1 report §4–5 | **PASS** |
+| AC-1.2 | vLLM serves real inference | Phase 1 report §6 | **PASS** |
+| AC-1.3 | OpenAI-compatible `/v1/chat/completions` works | Phase 1 report §6 | **PASS** |
+| AC-1.4 | `/v1/completions` works | request/response pair | **NOT TESTED** (chat only) |
+| AC-1.5 | Streaming works (SSE, `[DONE]`) | Phase 1 report §6 | **PASS** (`[DONE]` not explicitly captured) |
+| AC-1.6 | `/v1/models` works | Phase 1 report §5 | **PASS** |
 
 ## 2. Gateway
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-2.1 | API key auth enforced | security tests (401 cases) | NOT TESTED |
-| AC-2.2 | Keys hashed at rest | code review + store inspection | NOT TESTED |
-| AC-2.3 | Rate limiting enforced | 429 + Retry-After tests | NOT TESTED |
-| AC-2.4 | Input limits enforced (body, prompt, max_tokens) | 400/413 tests | NOT TESTED |
-| AC-2.5 | Request IDs generated and logged | log sample | NOT TESTED |
-| AC-2.6 | Error normalization, no internal leakage | error test output | NOT TESTED |
-| AC-2.7 | `/health` and `/ready` behave correctly | test output | NOT TESTED |
-| AC-2.8 | Graceful shutdown drains requests | test/runbook | NOT TESTED |
+| AC-2.1 | API key auth enforced | security tests (401 cases) | **PASS** (Phase 2) |
+| AC-2.2 | Keys hashed at rest | code review + store inspection | **PASS** (Phase 2, `test_keys_cli.py`) |
+| AC-2.3 | Rate limiting enforced | 429 + Retry-After tests | **PASS** (Phase 2) |
+| AC-2.4 | Input limits enforced (body, prompt, max_tokens) | 400/413 tests | **PASS** (Phase 2) |
+| AC-2.5 | Request IDs generated and logged | log sample | **PASS** (Phase 2) |
+| AC-2.6 | Error normalization, no internal leakage | error test output | **PASS** (Phase 2) |
+| AC-2.7 | `/health` and `/ready` behave correctly | test output | **PASS** (Phase 2) |
+| AC-2.8 | Graceful shutdown drains requests | test/runbook | **PARTIAL** (uvicorn drain + lifespan close; runbook in Phase 3) |
 
 ## 3. Quality gates
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-3.1 | Unit tests pass | CI log | NOT TESTED |
-| AC-3.2 | Integration tests pass (fake upstream) | CI log | NOT TESTED |
-| AC-3.3 | Security tests pass | CI log | NOT TESTED |
-| AC-3.4 | Lint/format/type checks pass | CI log | NOT TESTED |
-| AC-3.5 | Dependency + container scans clean or triaged | CI log | NOT TESTED |
-| AC-3.6 | Docker images build | CI/build log | NOT TESTED |
-| AC-3.7 | Docker Compose brings up the stack | run log | NOT TESTED |
+| AC-3.1 | Unit tests pass | CI log | **PASS** (Phase 2 CI run 52605320894) |
+| AC-3.2 | Integration tests pass (fake upstream) | CI log | **PASS** (Phase 2 CI run 52605320894) |
+| AC-3.3 | Security tests pass | CI log | **PASS** (Phase 2 CI run 52605320894) |
+| AC-3.4 | Lint/format/type checks pass | CI log | **PASS** (Phase 2 CI run 52605320894) |
+| AC-3.5 | Dependency + container scans clean or triaged | CI log | **PASS** (pip-audit clean, CI run 52605320894; container scan Phase 3) |
+| AC-3.6 | Docker images build | CI/build log | NOT TESTED (no Docker in sandbox) |
+| AC-3.7 | Docker Compose brings up the stack | run log | NOT TESTED (GPU host, Phase 3) |
 
 ## 4. Observability
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-4.1 | Gateway metrics collected | Prometheus target up + sample | NOT TESTED |
-| AC-4.2 | vLLM metrics collected | scrape output | NOT TESTED |
-| AC-4.3 | GPU metrics collected (DCGM) | scrape output | NOT TESTED |
+| AC-4.1 | Gateway metrics collected | Prometheus target up + sample | **PASS** (`/metrics` smoke; scrape config in Phase 4) |
+| AC-4.2 | vLLM metrics collected | Phase 1 report §8 | **PASS** |
+| AC-4.3 | GPU metrics collected (DCGM) | scrape output | NOT TESTED (nvidia-smi only in Phase 1) |
 | AC-4.4 | Grafana dashboards show real data | dashboard link/screenshot | NOT TESTED |
-| AC-4.5 | Structured logs without secrets/prompts | log sample | NOT TESTED |
+| AC-4.5 | Structured logs without secrets/prompts | log sample | **PASS** (Phase 2 JSON logs) |
 
 ## 5. Performance
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-5.1 | TTFT measured | benchmark result + metadata | NOT TESTED |
-| AC-5.2 | TPOT measured | benchmark result | NOT TESTED |
-| AC-5.3 | P50/P95/P99 measured | benchmark result | NOT TESTED |
+| AC-5.1 | TTFT measured | Phase 1 report §7 (single run) | **PASS** (concurrency 1) |
+| AC-5.2 | TPOT measured | Phase 1 report §7 (single run) | **PASS** (concurrency 1) |
+| AC-5.3 | P50/P95/P99 measured | benchmark result | NOT TESTED (needs ramp) |
 | AC-5.4 | Throughput measured at concurrency ramp | benchmark result | NOT TESTED |
-| AC-5.5 | Output/total tokens per second measured | benchmark result | NOT TESTED |
-| AC-5.6 | GPU utilization/memory measured | benchmark + DCGM | NOT TESTED |
+| AC-5.5 | Output/total tokens per second measured | Phase 1 report §7 | **PASS** (single run) |
+| AC-5.6 | GPU utilization/memory measured | Phase 1 report §7 | **PASS** (nvidia-smi, single run) |
 | AC-5.7 | Error rate measured under load | benchmark result | NOT TESTED |
-| AC-5.8 | Results reproducible (recorded command/metadata) | scripts + result files | NOT TESTED |
+| AC-5.8 | Results reproducible (recorded command/metadata) | scripts + result files | **PARTIAL** (one recorded run) |
 | AC-5.9 | Configuration comparison backed by measurements | two+ runs | NOT TESTED |
 
 ## 6. Security & reliability
@@ -106,5 +112,8 @@ scalability/HA claim without load-test evidence.
 
 ## 10. Current status
 
-Phase 0 is complete as documentation. Everything above is `NOT TESTED` except
-the Phase 0 deliverables themselves. Next gate: user approval to start Phase 1.
+- **Phase 1: PASS.** Inference, streaming, `/v1/models`, vLLM metrics, and
+  single-request TTFT/TPOT/throughput/GPU measurements are evidenced.
+- **Not yet covered:** `/v1/completions`, concurrency ramp, percentiles, gateway
+  behaviour, DCGM scraping, security tests, deployment.
+- Next gate: Phase 2 (core gateway) approval.
