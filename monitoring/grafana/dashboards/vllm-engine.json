@@ -1,0 +1,61 @@
+{
+  "title": "vLLM - Engine & GPU",
+  "uid": "vllm-engine",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "15s",
+  "time": { "from": "now-30m", "to": "now" },
+  "tags": ["inference-platform"],
+  "description": "vLLM engine metrics scraped from its /metrics endpoint. vLLM metric names are version-specific (vllm:...); run scripts/runpod/start_monitoring.sh which prints the exact names available on your vLLM build and adjust queries if a panel shows no data. GPU utilisation/memory evidence outside these panels comes from nvidia-smi (DCGM exporter optional, not installed in validation sessions).",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Running requests",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "vllm:num_requests_running", "legendFormat": "running" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Waiting (queued) requests",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "vllm:num_requests_waiting", "legendFormat": "waiting" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "GPU KV cache usage (%)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "max": 1 }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "expr": "vllm:gpu_cache_usage_perc", "legendFormat": "kv cache" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "TTFT p95 (s) [verify name]",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[5m])))",
+          "legendFormat": "ttft p95"
+        }
+      ]
+    }
+  ]
+}

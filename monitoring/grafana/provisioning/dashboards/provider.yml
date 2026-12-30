@@ -1,0 +1,11 @@
+# Grafana dashboard provisioning (pod-native and Docker share this).
+apiVersion: 1
+providers:
+  - name: inference-platform
+    orgId: 1
+    folder: Inference Platform
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    options:
+      path: /workspace/production-vllm/monitoring/grafana/dashboards

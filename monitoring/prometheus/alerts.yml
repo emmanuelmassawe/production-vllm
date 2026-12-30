@@ -1,0 +1,91 @@
+# Alert rules for the inference platform.
+# Gateway metric names are locked by apps/gateway/src/gateway/metrics.py and
+# by tests/test_metrics_names.py - change them together.
+# vLLM metric names (vllm:...) vary across vLLM versions; verify against the
+# live /metrics (start_monitoring.sh prints them) before relying on those rules.
+groups:
+  - name: gateway-availability
+    rules:
+      - alert: GatewayDown
+        expr: up{job="gateway"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Gateway is not scrapeable"
+          description: "Prometheus cannot reach the gateway /metrics endpoint for over a minute."
+
+      - alert: VLLMDown
+        expr: up{job="vllm"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "vLLM server is not scrapeable"
+          description: "Prometheus cannot reach the vLLM /metrics endpoint for over a minute."
+
+  - name: gateway-traffic
+    rules:
+      - alert: HighServerErrors
+        expr: >
+          sum(rate(gateway_requests_total{status=~"5.."}[5m]))
+          / clamp_min(sum(rate(gateway_requests_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Gateway 5xx rate above 5% for 5 minutes"
+
+      - alert: RateLimitSpike
+        expr: sum(increase(gateway_rate_limited_total[10m])) > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 50 rate-limited requests in 10 minutes"
+
+      - alert: UpstreamUnavailable
+        expr: sum(increase(gateway_upstream_errors_total{kind="upstream_unavailable"}[5m])) > 3
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Gateway cannot reach vLLM (connection failures)"
+
+      - alert: UpstreamTimeouts
+        expr: sum(increase(gateway_upstream_errors_total{kind="upstream_timeout"}[5m])) > 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "vLLM timing out behind the gateway"
+
+      - alert: ChatP95LatencyHigh
+        expr: >
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(gateway_request_duration_seconds_bucket{endpoint="chat"}[10m]))
+          ) > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Chat p95 latency above 2 s for 10 minutes"
+
+  - name: vllm-engine
+    rules:
+      - alert: VLLMGPUCacheSaturated
+        expr: vllm:gpu_cache_usage_perc > 0.95
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "vLLM GPU KV cache above 95% for 10 minutes"
+
+      - alert: VLLMRequestsQueued
+        expr: vllm:num_requests_waiting > 8
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 8 requests waiting in the vLLM queue for 10 minutes"

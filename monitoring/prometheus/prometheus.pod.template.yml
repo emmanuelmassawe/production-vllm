@@ -1,0 +1,30 @@
+# Prometheus scrape config - POD-NATIVE layout (rendered by
+# scripts/runpod/start_monitoring.sh, which replaces the targets below with
+# the pod's actual GATEWAY_PORT / VLLM_PORT).
+# For the Docker-compose layout see prometheus-docker.yml.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    env: runpod-session
+
+rule_files:
+  - "{{RULES_PATH}}/alerts.yml"
+
+scrape_configs:
+  # The gateway itself (see apps/gateway/src/gateway/metrics.py for names).
+  - job_name: gateway
+    static_configs:
+      - targets: ["{{GATEWAY_TARGET}}"]
+
+  # vLLM OpenAI server exposes its own Prometheus metrics at /metrics.
+  # Metric names are version-specific (vllm:...); verify against the live
+  # endpoint before building alerts on them (start_monitoring.sh prints the
+  # available names).
+  - job_name: vllm
+    static_configs:
+      - targets: ["{{VLLM_TARGET}}"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

@@ -133,6 +133,16 @@ external proxy URL is needed, expose the same port in the pod template.
 **Model cache location:** bootstrap v2 sets `HF_HOME=/workspace/hf-cache` so
 the 5.6 GB download persists on the kept volume across sessions.
 
+## 9. Monitoring session (Phase 4)
+
+Start the stack, then run `scripts/runpod/start_monitoring.sh` (see
+`docs/phase4/README.md` for the full steps). It downloads pinned Prometheus
+(v3.17.0) and Grafana (v13.4.1) binaries onto the kept volume, renders the
+scrape config from the pod's actual ports, starts both services, and validates
+real scrapes. Evidence to send back: `up` query output, `/api/v1/rules`,
+gateway metrics sample, and the vLLM metric-name list. Expose HTTP port 3000
+to open Grafana (folder: Inference Platform).
+
 ## 7. Report transcription
 
 The agent writes `benchmarks/results/phase3-report.md` from the pasted outputs
