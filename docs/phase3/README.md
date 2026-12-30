@@ -107,5 +107,5 @@ production numbers must be measured on the GPU pod per RUNBOOK §4).
 2. ✅ Smoke **9/9 on the real pod** (AC-1.4 closed; live 429 + Retry-After); overhead **7.72 ms** median (n=20); GPU 19.7/24.6 GiB.
 3. ✅ Results transcribed into `benchmarks/results/phase3-report.md`; AC-1.4 → PASS; AC-3.7 stays NOT TESTED (no DinD — native stack validated instead).
 4. ✅ **Graceful shutdown (AC-2.8) validated on the real pod:** SIGTERM during a live 256-token stream → stream drained to completion (`[DONE]`), clean shutdown logs, restarted gateway `/health` ok.
-5. ⏳ Optional leftovers: external proxy-URL 401/200 test (needs port 8002 exposed in the template), exact session cost (operator checks RunPod billing). Pod **Stop** next (volume kept).
+5. ✅ **Cost: $0.41 actual spend** (operator-reported) vs the $10 cap — 96% under budget. Pod stopped (volume kept). Optional leftover only: external proxy-URL 401/200 test (needs port 8002 exposed in the template) — deferrable to the Phase 4/5 session.
 
