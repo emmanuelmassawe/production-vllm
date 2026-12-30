@@ -37,7 +37,14 @@ GPU infrastructure and require explicit approval.
 - **GATE:** report changed files, test results, limitations. GPU items remain
   `NOT TESTED`.
 
-## Phase 3 — Infrastructure & Deployment (RunPod, approval required) — PLAN READY (approval required)
+## Phase 3 — Infrastructure & Deployment (RunPod, approval required) — VALIDATION PASS (2026-12-30)
+
+> **Executed:** RunPod Community pod, RTX A5000 24 GB, vLLM 0.36.0 + gateway
+> (native, separate venvs, gateway on :8002). Smoke **9/9** on the real pod
+> (incl. `/v1/completions` — AC-1.4 — and live 429+Retry-After), proxy-hop
+> overhead **7.72 ms** median (n=20), GPU 19.7/24.6 GiB. Report:
+> `benchmarks/results/phase3-report.md`. Pending: AC-2.8 shutdown evidence,
+> external proxy-URL test, cost note.
 
 - RunPod deployment assets, secure networking, persistent volumes, restart
   policies, deployment + rollback runbook.

@@ -74,8 +74,13 @@ TTFT 50–96 ms, TPOT 21–24 ms, ~42 output tok/s, GPU 11865/15360 MiB, vLLM
 metrics exposed. $0 spent.
 
 **Phase 2: COMPLETE (2026-12-29).** Gateway implemented in `apps/gateway/`
-(auth, validation, rate limiting, concurrency, proxy, metrics, logging,
-keys CLI) with **35 passing tests**, ruff/mypy clean, pip-audit clean.
-Dockerfiles + Compose authored (not built — no Docker in sandbox); CI
-workflow added. Report: `docs/phase2/README.md`. **Next: Phase 3
-(RunPod deployment), pending user approval of plan and budget.**
+with 36 passing tests, CI green (incl. Docker image build — AC-3.6).
+Report: `docs/phase2/README.md`.
+
+**Phase 3: DEPLOYMENT VALIDATION PASS (2026-12-30).** RunPod Community pod
+(RTX A5000 24 GB): vLLM 0.36.0 + gateway (native stack, separate venvs,
+gateway on :8002). Smoke **9/9 on the real pod** (AC-1.4 closed), 429 +
+Retry-After live, proxy-hop overhead **7.72 ms** median, GPU 19.7/24.6 GiB.
+Report: `benchmarks/results/phase3-report.md` (session fixes in
+`docs/phase3/RUNBOOK.md` §8). Pending: AC-2.8 shutdown evidence, external
+URL test, cost note. **Next: Phase 4 (observability), pending approval.**
