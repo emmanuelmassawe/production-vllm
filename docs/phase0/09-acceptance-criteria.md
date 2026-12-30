@@ -33,7 +33,7 @@ executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
 | AC-2.5 | Request IDs generated and logged | log sample | **PASS** (Phase 2) |
 | AC-2.6 | Error normalization, no internal leakage | error test output | **PASS** (Phase 2) |
 | AC-2.7 | `/health` and `/ready` behave correctly | test output | **PASS** (Phase 2) |
-| AC-2.8 | Graceful shutdown drains requests | test/runbook | **PARTIAL** (uvicorn drain + lifespan close; runbook in Phase 3) |
+| AC-2.8 | Graceful shutdown drains requests | test/runbook | **PASS** (Phase 3 real pod: SIGTERM during live streaming → drain to completion + clean restart, `/health` ok — `benchmarks/results/phase3-report.md`) |
 
 ## 3. Quality gates
 
