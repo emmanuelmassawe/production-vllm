@@ -1,0 +1,40 @@
+# Monitoring stack for Docker-capable hosts (compose layout).
+# Usage (from monitoring/): docker compose -f docker-compose.monitoring.yml up -d
+# NOTE: authored but not executable on RunPod (no Docker-in-Docker); pod
+# sessions use scripts/runpod/start_monitoring.sh with native binaries.
+
+name: production-vllm-monitoring
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus-docker.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./prometheus/prometheus-docker.yml:/etc/prometheus/prometheus-docker.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      # Sessions only - set a real admin password for any long-running host.
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./grafana/provisioning-docker:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/provisioning-dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:

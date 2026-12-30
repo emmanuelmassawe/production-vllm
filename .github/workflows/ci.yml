@@ -47,8 +47,10 @@ jobs:
       - name: Prepare dummy .env for compose validation
         run: cp .env.example .env
 
-      - name: Validate compose file
-        run: docker compose -f infrastructure/docker/docker-compose.yml config -q
+      - name: Validate compose files
+        run: |
+          docker compose -f infrastructure/docker/docker-compose.yml config -q
+          docker compose -f monitoring/docker-compose.monitoring.yml config -q
 
       - name: Build gateway image
         run: docker build -f infrastructure/docker/Dockerfile.gateway -t vllm-gateway:ci .
