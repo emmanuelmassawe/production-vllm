@@ -1,6 +1,6 @@
 # Phase 3 — Infrastructure & Deployment Plan (RunPod)
 
-**Status: DRAFT FOR APPROVAL — nothing in this plan executes without explicit user approval of the plan and budget.**
+**Status: APPROVED by the user (2026-12-29).** Deployment assets are written and validated locally (§8). The pod itself is created by the operator following `docs/phase3/RUNBOOK.md` — the agent sandbox cannot reach runpod.io, and no spend happens until the user launches a pod.
 **Date:** 2026-12-29 · Author context: sandbox has no GPU/Docker and runpod.io is unreachable, so pricing/availability below is **indicative** (from `docs/phase0/07-cost-estimate.md`) and must be verified live at deployment time.
 
 ## 1. Objectives
@@ -67,11 +67,35 @@ Recommended budget cap: **$10 total for Phase 3 validation** (several sessions +
 | AC-2.8 graceful shutdown | runbook step 8 output |
 | AC-4.1 gateway metrics scraped | local curl of `/metrics` on pod (Prometheus wiring stays Phase 4) |
 
-## 7. What I need from the user to proceed
+## 7. Decisions still pending from the user
 
-1. **Approval of this plan and the $10 indicative budget cap** (or an alternate cap).
-2. RunPod account ready; choose **community vs secure cloud** 4090 (community cheaper, less isolation).
-3. Confirm volume retention (keep 60 GB volume between sessions vs terminate each time).
-4. A RunPod API token handled by the user as a pod secret (never pasted into chat or committed).
+1. ~~Approval of this plan and the $10 indicative budget cap~~ — **approved 2026-12-29**.
+2. RunPod cloud class: **community vs secure** 4090 (community cheaper, less isolation).
+3. Volume retention: **keep 60 GB volume between sessions** (small storage fee, faster next boot) vs terminate each time.
+4. RunPod API token stays user-managed as a pod secret (never pasted into chat or committed).
 
-Until these are approved: **no deployment, no spend.**
+## 8. Deployment assets (written + locally validated)
+
+| Asset | Purpose |
+|---|---|
+| `docs/phase3/RUNBOOK.md` | Click-by-click operator steps (Option A compose / Option B native), evidence capture, teardown, rollback, report template |
+| `scripts/runpod/bootstrap.sh` | On-pod bootstrap: clone → `.env` → `compose up --build` → wait ready → first admin key |
+| `scripts/runpod/smoke.py` | Acceptance suite: health, ready, models, chat, **`/v1/completions` (AC-1.4)**, streaming, 401/400/429+Retry-After; JSON output |
+| `scripts/runpod/overhead.py` | Gateway vs direct-vLLM latency (median/p95/mean + delta); JSON output |
+| `tools/fake_vllm.py` | Fake vLLM OpenAI server for CPU-only end-to-end validation |
+| compose change | `gateway-keys` named volume — key store now persists across container restarts |
+| gateway fix | `KeyStore` reloads when the file changes on disk: CLI-created keys are picked up by a running gateway **without restart** (found by local E2E run; regression test added — 36 tests pass) |
+
+**Local end-to-end validation (CPU sandbox, 2026-12-29; script validation only — NOT GPU evidence):**
+fake vLLM (`tools/fake_vllm.py`, :8000) + real gateway (:8001): `smoke.py` **9/9 checks passed**
+(health, ready, models, chat non-stream, `/v1/completions`, streaming SSE+`[DONE]`, 401, 400, 429+Retry-After);
+`overhead.py` gateway median 14.57 ms vs direct 11.44 ms → **3.13 ms median proxy-hop delta** (n=15, local CPU —
+production numbers must be measured on the GPU pod per RUNBOOK §4).
+
+## 9. What executes after the remaining decisions
+
+1. User creates the pod (RUNBOOK §1) and runs the bootstrap.
+2. Operator/agent collects smoke + overhead + shutdown evidence (RUNBOOK §4).
+3. Results transcribed to `benchmarks/results/phase3-report.md`; AC-3.6/3.7/1.4/2.8 states updated.
+4. Pod stopped; cost recorded against the approved cap.
+
