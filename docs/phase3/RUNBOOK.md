@@ -99,6 +99,32 @@ curl -s http://127.0.0.1:8001/ready          # {"status":"ready", ...}
 - Gateway: `git -C /workspace/production-vllm checkout <previous-commit>` and
   rerun the install + start lines; the key store file is untouched.
 
+## 8. Troubleshooting (learned from the 2026-12-29 A5000 session)
+
+**Symptom: requests to `127.0.0.1:8000/8001` return RunPod's "502 README"
+HTML page (with HTTP 200), smoke fails with `JSONDecodeError`, `READY` prints
+immediately, GPU shows ~1 MiB used.**
+Cause: RunPod pods export `HTTP_PROXY`/`HTTPS_PROXY` env vars that intercept
+even localhost HTTP; the proxy answers its README page with status 200, so
+naive status-code checks become false positives.
+Fix (all in bootstrap v2): `NO_PROXY=localhost,127.0.0.1,0.0.0.0` exported
+before curl checks; `trust_env=False` in the gateway's upstream httpx client
+and in smoke/overhead clients; readiness requires JSON content, not a bare 200.
+
+**Symptom: pip reports `vllm 0.36.0 requires fastapi[standard]<0.137.0,>=0.133.0,
+but you have fastapi 0.170.3`.**
+Cause: the first bootstrap version installed vLLM and the gateway into one
+venv; the gateway's pinned fastapi replaced vLLM's.
+Fix: bootstrap v2 uses **separate venvs** (`/workspace/vllm-venv`,
+`/workspace/gateway-venv`). The compose path never had this issue (separate
+containers).
+
+**Keys leaked (e.g. pasted into chat)?** Re-run with `RESET_KEYS=1 bash
+/workspace/bootstrap.sh` - the old store is removed and fresh keys are issued.
+
+**Model cache location:** bootstrap v2 sets `HF_HOME=/workspace/hf-cache` so
+the 5.6 GB download persists on the kept volume across sessions.
+
 ## 7. Report transcription
 
 The agent writes `benchmarks/results/phase3-report.md` from the pasted outputs
