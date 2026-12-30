@@ -37,3 +37,31 @@ jobs:
 
       - name: pip-audit (known CVEs in pinned runtime deps)
         run: pip-audit -r requirements.txt --disable-pip --no-deps
+
+  docker:
+    name: Docker (gateway image + compose config)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare dummy .env for compose validation
+        run: cp .env.example .env
+
+      - name: Validate compose file
+        run: docker compose -f infrastructure/docker/docker-compose.yml config -q
+
+      - name: Build gateway image
+        run: docker build -f infrastructure/docker/Dockerfile.gateway -t vllm-gateway:ci .
+
+      - name: Boot the gateway container and check /health
+        run: |
+          docker run -d --name gw -p 8001:8001 \
+            -e GATEWAY_VLLM_BASE_URL=http://127.0.0.1:9 \
+            -e GATEWAY_HOST=0.0.0.0 \
+            vllm-gateway:ci
+          for i in $(seq 1 15); do
+            curl -fsS http://127.0.0.1:8001/health && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8001/health | grep -q '"status":"ok"'
+          docker rm -f gw
