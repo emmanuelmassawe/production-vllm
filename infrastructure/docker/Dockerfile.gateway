@@ -19,8 +19,11 @@ COPY apps/gateway/README.md /app/README.md
 COPY apps/gateway/src /app/src
 RUN pip install --no-deps /app
 
-# Run as an unprivileged user.
-RUN useradd --create-home --uid 10001 gateway
+# Run as an unprivileged user. /etc/gateway is the default key-store location
+# (GATEWAY_API_KEY_STORE); the compose gateway-keys volume mounts there and the
+# dir must be writable by uid 10001 for `gateway-keys create` inside the container.
+RUN useradd --create-home --uid 10001 gateway \
+    && install -d -o gateway -g gateway /etc/gateway
 USER gateway
 
 EXPOSE 8001

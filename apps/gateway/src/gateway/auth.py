@@ -129,15 +129,22 @@ def authenticate(
 
 
 class KeyStore:
-    """File-backed store of hashed key records."""
+    """File-backed store of hashed key records.
+
+    The reader reloads when the file changes on disk, so keys created by the
+    CLI (or another process on the same volume) are picked up without a
+    restart. Single-node assumption: no locking beyond atomic-ish writes.
+    """
 
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
         self._records: dict[str, KeyRecord] = {}
+        self._mtime: int | None = None
 
     def load(self) -> None:
         import json
 
+        self._mtime = self._current_mtime()
         if not self.path.exists():
             self._records = {}
             return
@@ -150,11 +157,24 @@ class KeyStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         payload = {"keys": [record.model_dump() for record in self._records.values()]}
         self.path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        self._mtime = self._current_mtime()
+
+    def _current_mtime(self) -> int | None:
+        try:
+            return self.path.stat().st_mtime_ns
+        except OSError:
+            return None
+
+    def _reload_if_changed(self) -> None:
+        mtime = self._current_mtime()
+        if mtime != self._mtime:
+            self.load()
 
     def add(self, record: KeyRecord) -> None:
         self._records[record.id] = record
 
     def get_by_prefix(self, prefix: str) -> KeyRecord | None:
+        self._reload_if_changed()
         for record in self._records.values():
             if record.prefix == prefix:
                 return record

@@ -1,6 +1,6 @@
 # Phase 3 — Infrastructure & Deployment Plan (RunPod)
 
-**Status: DRAFT FOR APPROVAL — nothing in this plan executes without explicit user approval of the plan and budget.**
+**Status: APPROVED by the user (2026-12-29).** Deployment assets are written and validated locally (§8). The pod itself is created by the operator following `docs/phase3/RUNBOOK.md` — the agent sandbox cannot reach runpod.io, and no spend happens until the user launches a pod.
 **Date:** 2026-12-29 · Author context: sandbox has no GPU/Docker and runpod.io is unreachable, so pricing/availability below is **indicative** (from `docs/phase0/07-cost-estimate.md`) and must be verified live at deployment time.
 
 ## 1. Objectives
@@ -67,11 +67,46 @@ Recommended budget cap: **$10 total for Phase 3 validation** (several sessions +
 | AC-2.8 graceful shutdown | runbook step 8 output |
 | AC-4.1 gateway metrics scraped | local curl of `/metrics` on pod (Prometheus wiring stays Phase 4) |
 
-## 7. What I need from the user to proceed
+## 7. Decisions (resolved 2026-12-29)
 
-1. **Approval of this plan and the $10 indicative budget cap** (or an alternate cap).
-2. RunPod account ready; choose **community vs secure cloud** 4090 (community cheaper, less isolation).
-3. Confirm volume retention (keep 60 GB volume between sessions vs terminate each time).
-4. A RunPod API token handled by the user as a pod secret (never pasted into chat or committed).
+1. ~~Approval of this plan and the $10 indicative budget cap~~ — **approved**.
+2. Cloud class: **Community** (user decision).
+3. Volume: **keep the 60 GB volume between sessions** (user decision).
+4. Execution: **the user is the operator** — the agent provides commands and processes the pasted outputs into the Phase 3 report (the agent sandbox cannot reach runpod.io).
+5. RunPod token stays user-managed as a pod env var (never pasted into chat or committed).
 
-Until these are approved: **no deployment, no spend.**
+**Topology correction found while preparing execution:** RunPod pods do not
+support Docker-in-Docker, so the compose stack cannot run on the pod. The pod
+runs vLLM + gateway natively (`scripts/runpod/bootstrap_native.sh`, RUNBOOK
+Option B); Docker/compose evidence (AC-3.6 + config validation, container
+`/health` boot) moved to the CI `docker` job, where Docker actually runs.
+
+## 8. Deployment assets (written + locally validated)
+
+| Asset | Purpose |
+|---|---|
+| `docs/phase3/RUNBOOK.md` | Operator steps for RunPod (Option B native primary), evidence capture, shutdown test, teardown, rollback |
+| `scripts/runpod/bootstrap_native.sh` | On-pod bootstrap (RunPod primary path): venv → vLLM 0.36.0 → vLLM serve (Phase 1 flags) → gateway → keys → wait ready → smoke + overhead |
+| `scripts/runpod/bootstrap.sh` | Compose-stack bootstrap for hosts where Docker-in-Docker works (not RunPod) |
+| `scripts/runpod/smoke.py` | Acceptance suite: health, ready, models, chat, **`/v1/completions` (AC-1.4)**, streaming, 401/400/429+Retry-After; JSON output |
+| `scripts/runpod/overhead.py` | Gateway vs direct-vLLM latency (median/p95/mean + delta); JSON output |
+| `tools/fake_vllm.py` | Fake vLLM OpenAI server for CPU-only end-to-end validation |
+| CI `docker` job | Builds `Dockerfile.gateway`, validates compose config, boots the container and checks `/health` — **PASS run 52683832953 (22 s)** = AC-3.6 evidence |
+| compose change | `gateway-keys` named volume + writable `/etc/gateway` in the image — key store persists and works as non-root |
+| gateway fix | `KeyStore` reloads when the file changes on disk: CLI-created keys are picked up by a running gateway **without restart** (found by local E2E run; regression test added — 36 tests pass) |
+
+**Local end-to-end validation (CPU sandbox, 2026-12-29; script validation only — NOT GPU evidence):**
+fake vLLM (`tools/fake_vllm.py`, :8000) + real gateway (:8001): `smoke.py` **9/9 checks passed**
+(health, ready, models, chat non-stream, `/v1/completions`, streaming SSE+`[DONE]`, 401, 400, 429+Retry-After);
+`overhead.py` gateway median 14.57 ms vs direct 11.44 ms → **3.13 ms median proxy-hop delta** (n=15, local CPU —
+production numbers must be measured on the GPU pod per RUNBOOK §4).
+
+## 9. Execution flow (operator = user, per decision)
+
+1. User creates the pod (RUNBOOK §1) and runs `bootstrap_native.sh` (§2).
+2. User pastes smoke/overhead/shutdown/external-URL outputs to the agent (§4).
+3. Agent transcribes results into `benchmarks/results/phase3-report.md`;
+   AC-3.6 (CI docker job), AC-1.4, AC-2.8 states updated; AC-3.7 stays
+   NOT TESTED on RunPod (no DinD) and is re-scoped to a Docker-capable host.
+4. Pod stopped; cost recorded against the approved $10 cap.
+

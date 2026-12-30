@@ -1,0 +1,107 @@
+# Phase 3 — RunPod Deployment Runbook (operator steps)
+
+Companion to `docs/phase3/README.md` (plan). **Budget guard: stop and re-confirm
+with the user if live pricing exceeds the approved cap ($10 indicative).**
+
+**Recorded decisions (2026-12-29):** Community Cloud class · 60 GB volume is
+**kept between sessions** · the **user is the operator** (the agent sandbox
+cannot reach runpod.io) — the user runs steps 1–2 and pastes the outputs from
+step 4 back to the agent, who writes `benchmarks/results/phase3-report.md`.
+
+**Topology note:** RunPod pods do not support Docker-in-Docker, so the compose
+stack (Option A) is not used on RunPod. The pod runs vLLM and the gateway
+natively (Option B) with the same topology: vLLM on localhost:8000, gateway on
+:8001 (the only exposed port). Compose/Dockerfile evidence comes from the CI
+`docker` job instead.
+
+## 0. Preconditions
+
+- RunPod account funded; `HUGGING_FACE_HUB_TOKEN` ready to paste **only** into
+  the RunPod env-var field (never in chat, never committed).
+
+## 1. Create the pod (RunPod console → Pods → Deploy)
+
+| Setting | Value |
+|---|---|
+| Cloud type | **Community** |
+| GPU | 1× RTX 4090 (24 GB) — verify live price (indicative ~$0.30–0.46/h) |
+| Template | Any CUDA 12.x template with Python ≥ 3.10 (e.g. RunPod's official PyTorch/CUDA template). Alternative: custom image `vllm/vllm-openai:v0.36.0` with the entrypoint overridden to a shell — then edit `bootstrap_native.sh` to skip its vLLM install step. |
+| Volume (disk) | 60 GB, mounted at `/workspace` |
+| Ports | Expose **HTTP port 8001** only (RunPod gives a `*.proxy.runpod.net` URL) |
+| Env vars | `HUGGING_FACE_HUB_TOKEN=<token>` |
+| Session length | Validate, collect evidence, then **Stop the pod** (volume kept) |
+
+## 2. Run the bootstrap (one command, in the pod's web terminal / SSH)
+
+```bash
+export BRANCH=arena/0c1de908-production-vllm   # or main after PR #2 is merged
+bash <(curl -fsSL "https://raw.githubusercontent.com/emmanuelmassawe/production-vllm/$BRANCH/scripts/runpod/bootstrap_native.sh")
+```
+
+If raw.githubusercontent.com is blocked from the pod:
+
+```bash
+git clone --branch "$BRANCH" https://github.com/emmanuelmassawe/production-vllm.git /workspace/production-vllm
+bash /workspace/production-vllm/scripts/runpod/bootstrap_native.sh
+```
+
+The script: checks GPU → venv on `/workspace` → installs `vllm==0.36.0` →
+starts vLLM with the Phase 1-validated flags → clones the repo → installs the
+gateway → creates two keys (admin + a `--rpm 2` probe key, **shown once**) →
+waits for `/ready` → runs `smoke.py` (9 checks) and `overhead.py` (n=20) →
+writes `/workspace/results/phase3-smoke.json` and `phase3-overhead.json`.
+
+## 3. Verify the pod
+
+```bash
+nvidia-smi                                   # record GPU + memory used
+curl -s http://127.0.0.1:8001/health         # {"status":"ok"}
+curl -s http://127.0.0.1:8001/ready          # {"status":"ready", ...}
+# External check (from your laptop): the RunPod proxy URL must answer
+# 401 for POST /v1/chat/completions without a key, and 200 with it.
+```
+
+## 4. Evidence to paste back to the agent
+
+1. `cat /workspace/results/phase3-smoke.json` (full JSON)
+2. `cat /workspace/results/phase3-overhead.json` (full JSON)
+3. `tail -20 /workspace/gateway.log` and `tail -5 /workspace/vllm.log`
+4. **Graceful shutdown (AC-2.8)** — run exactly this and report what you saw:
+   ```bash
+   ADMIN=<admin-key>
+   curl -Ns http://127.0.0.1:8001/v1/chat/completions \
+     -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
+     -d '{"model":"qwen2.5-7b-instruct","messages":[{"role":"user","content":"Write a long story"}],"max_tokens":256,"stream":true}' &
+   sleep 2; kill -TERM $(cat /workspace/gateway.pid); sleep 3
+   tail -5 /workspace/gateway.log
+   # restart the gateway:
+   set -a; . /workspace/gateway.env; set +a
+   nohup /workspace/gateway-venv/bin/gateway >> /workspace/gateway.log 2>&1 &
+   echo $! > /workspace/gateway.pid
+   curl -s http://127.0.0.1:8001/health      # must be 200 again
+   ```
+5. The external proxy-URL 401/200 result and the proxy URL host (no token in it)
+6. Pod cost shown by RunPod + session duration
+7. `nvidia-smi` output taken while a request was in flight
+
+## 5. Cost control / teardown (volume is KEPT per decision)
+
+- In the RunPod console: **Pod → Stop** (keeps the 60 GB volume; small storage
+  fee applies). **Terminate** only destroys the pod itself — confirm with the
+  agent before terminating anything.
+- Next session: start the pod, re-run step 2 (it reuses the venv + HF cache and
+  only pulls new commits).
+
+## 6. Rollback
+
+- vLLM: `0.35.0` is the pre-approved rollback pin — change the `pip install`
+  line in `bootstrap_native.sh` and rerun.
+- Gateway: `git -C /workspace/production-vllm checkout <previous-commit>` and
+  rerun the install + start lines; the key store file is untouched.
+
+## 7. Report transcription
+
+The agent writes `benchmarks/results/phase3-report.md` from the pasted outputs
+using: date/pod/GPU/class → vLLM version + flags → smoke X/Y with failures
+verbatim → overhead medians + delta → shutdown observation → external URL
+result → cost incurred → limitations/deviations.

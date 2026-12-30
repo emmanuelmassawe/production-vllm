@@ -26,6 +26,8 @@ services:
     depends_on:
       vllm:
         condition: service_healthy
+    volumes:
+      - gateway-keys:/etc/gateway   # key store persists across restarts
     restart: unless-stopped
     networks:
       - edge
@@ -72,6 +74,7 @@ services:
 
 volumes:
   hf-cache:
+  gateway-keys:
 
 networks:
   edge:

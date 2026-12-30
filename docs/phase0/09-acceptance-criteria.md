@@ -44,8 +44,8 @@ executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
 | AC-3.3 | Security tests pass | CI log | **PASS** (Phase 2 CI run 52605320894) |
 | AC-3.4 | Lint/format/type checks pass | CI log | **PASS** (Phase 2 CI run 52605320894) |
 | AC-3.5 | Dependency + container scans clean or triaged | CI log | **PASS** (pip-audit clean, CI run 52605320894; container scan Phase 3) |
-| AC-3.6 | Docker images build | CI/build log | NOT TESTED (no Docker in sandbox) |
-| AC-3.7 | Docker Compose brings up the stack | run log | NOT TESTED (GPU host, Phase 3) |
+| AC-3.6 | Docker images build | CI/build log | **PASS** (CI docker job run 52683832953: gateway image built, compose config validated, container boot + `/health` 200; vLLM image pull validated at deploy time) |
+| AC-3.7 | Docker Compose brings up the stack | run log | NOT TESTED (needs GPU host; compose **config** validated in CI — full `up` re-scoped to a Docker-capable host or deploy-time) |
 
 ## 4. Observability
 
