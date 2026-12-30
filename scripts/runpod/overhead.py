@@ -27,12 +27,15 @@ def percentile(sorted_vals: list[float], pct: float) -> float:
 def run_set(label: str, url: str, headers: dict, payload: dict, n: int) -> dict:
     latencies: list[float] = []
     codes: list[int] = []
-    with httpx.Client(timeout=60.0) as client:
+    with httpx.Client(timeout=60.0, trust_env=False) as client:
         for _ in range(n):
             start = time.perf_counter()
-            r = client.post(url, headers=headers, json=payload)
+            try:
+                r = client.post(url, headers=headers, json=payload)
+                codes.append(r.status_code)
+            except Exception:  # noqa: BLE001 - count as a failed sample
+                codes.append(0)
             latencies.append((time.perf_counter() - start) * 1000.0)
-            codes.append(r.status_code)
     latencies.sort()
     return {
         "endpoint": label,

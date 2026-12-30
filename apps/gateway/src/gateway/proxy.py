@@ -72,6 +72,11 @@ class ProxyClient:
                     settings.vllm_timeout_seconds,
                     connect=settings.vllm_connect_timeout_seconds,
                 ),
+                # Upstream traffic is always internal (localhost/pod network):
+                # never route it through ambient HTTP(S)_PROXY env vars (RunPod
+                # pods set them and they intercept even 127.0.0.1, which breaks
+                # gateway->vLLM calls).
+                trust_env=False,
             )
             self._owns_client = True
 
