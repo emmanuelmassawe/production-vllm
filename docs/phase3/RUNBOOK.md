@@ -24,7 +24,7 @@ natively (Option B) with the same topology: vLLM on localhost:8000, gateway on
 | Setting | Value |
 |---|---|
 | Cloud type | **Community** |
-| GPU | 1× RTX 4090 (24 GB) — verify live price (indicative ~$0.30–0.46/h) |
+| GPU | 1× RTX 4090 (24 GB) — verify live price (indicative ~$0.30–0.46/h). **Any single NVIDIA GPU ≥ 16 GB works** (AWQ 7B used 11.9 GB on a T4); if a different GPU is used, record it in the report — the D3 production target stays RTX 4090. |
 | Template | Any CUDA 12.x template with Python ≥ 3.10 (e.g. RunPod's official PyTorch/CUDA template). Alternative: custom image `vllm/vllm-openai:v0.36.0` with the entrypoint overridden to a shell — then edit `bootstrap_native.sh` to skip its vLLM install step. |
 | Volume (disk) | 60 GB, mounted at `/workspace` |
 | Ports | Expose **HTTP port 8001** only (RunPod gives a `*.proxy.runpod.net` URL) |
