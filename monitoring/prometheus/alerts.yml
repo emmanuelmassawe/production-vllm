@@ -75,7 +75,7 @@ groups:
   - name: vllm-engine
     rules:
       - alert: VLLMGPUCacheSaturated
-        expr: vllm:gpu_cache_usage_perc > 0.95
+        expr: vllm:kv_cache_usage_perc > 0.95
         for: 10m
         labels:
           severity: warning

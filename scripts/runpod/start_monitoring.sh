@@ -82,11 +82,20 @@ done
 curl -fsS http://127.0.0.1:9090/-/ready >/dev/null && echo "prometheus READY"
 
 echo "== 6/6 Validate real scrapes (this is the AC-4.x evidence) =="
-sleep 5
-echo "targets:"
-curl -fsS 'http://127.0.0.1:9090/api/v1/targets?state=active' \
-  | "$PROM_DIR/promtool" query instant http://127.0.0.1:9090 'up' 2>/dev/null || \
-  curl -fsS 'http://127.0.0.1:9090/api/v1/query?query=up' | head -c 1200; echo
+# scrape_interval is 15s: poll until the first scrape tick has landed,
+# otherwise the up query returns an empty result and looks like a failure.
+echo "targets (up):"
+UP_JSON=""
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  UP_JSON=$(curl -fsS 'http://127.0.0.1:9090/api/v1/query?query=up' 2>/dev/null || true)
+  echo "$UP_JSON" | grep -q '"metric"' && break
+  sleep 3
+done
+if echo "$UP_JSON" | grep -q '"metric"'; then
+  echo "$UP_JSON" | head -c 1200; echo
+else
+  echo "(up not populated yet - check: curl -s 'http://127.0.0.1:9090/api/v1/query?query=up')"
+fi
 
 echo
 echo "Sample gateway metrics (should be non-empty):"
@@ -94,7 +103,7 @@ curl -fsS "http://127.0.0.1:${GATEWAY_PORT}/metrics" | grep -E "^gateway_(reques
 
 echo
 echo "vLLM metric names available on this build (for dashboard queries):"
-curl -fsS "http://127.0.0.1:${VLLM_PORT}/metrics" | grep -oE "^vllm:[a-zA-Z_:]+" | sort -u | head -30 || echo "(none found)"
+curl -fsS "http://127.0.0.1:${VLLM_PORT}/metrics" | grep -oE "^vllm:[a-zA-Z_:]+" | sort -u | head -80 || echo "(none found)"
 
 echo
 echo "DONE. Evidence to send back to the agent:"
