@@ -66,7 +66,7 @@ echo "prometheus pid $(cat /workspace/prometheus.pid); log: /workspace/prometheu
 GF_PATHS_DATA=/workspace/grafana-data \
 GF_PATHS_LOGS=/workspace/grafana-data/logs \
 GF_PATHS_PLUGINS=/workspace/grafana-data/plugins \
-"GF_PATHS_PROVISIONING=$WORKDIR/monitoring/grafana/provisioning" \
+GF_PATHS_PROVISIONING="$WORKDIR/monitoring/grafana/provisioning" \
 GF_AUTH_ANONYMOUS_ENABLED=true \
 GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer \
 nohup "$GRAF_DIR/bin/grafana" server \
@@ -90,7 +90,7 @@ for _ in $(seq 1 30); do
 done
 curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1 \
   && echo "grafana READY" \
-  || echo "(grafana not ready yet - check /workspace/grafana.log)"
+  || { echo "grafana NOT ready - last log lines:"; tail -8 /workspace/grafana.log; }
 
 echo "== 6/6 Validate real scrapes (this is the AC-4.x evidence) =="
 # scrape_interval is 15s: poll until the first scrape tick has landed,
