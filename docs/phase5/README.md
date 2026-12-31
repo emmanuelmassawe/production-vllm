@@ -46,7 +46,7 @@ curl -fsSL -o /workspace/production-vllm/benchmarks/run_suite.py \
   https://raw.githubusercontent.com/emmanuelmassawe/production-vllm/main/benchmarks/run_suite.py
 mkdir -p /workspace/results
 set -a; . /workspace/gateway.env; set +a
-BENCH_KEY=$(/root/gateway-venv/bin/gateway-keys create --name phase5-bench | grep '^vllm_live_' | head -1) && \
+BENCH_KEY=$(/root/gateway-venv/bin/gateway-keys create --name phase5-bench --rpm 1200 --tpm 500000 | grep '^vllm_live_' | head -1) && \
 ADMIN_API_KEY="$BENCH_KEY" nohup /root/gateway-venv/bin/python /workspace/production-vllm/benchmarks/run_suite.py \
   --base http://127.0.0.1:8002 --model qwen2.5-7b-instruct \
   --tag baseline --out /workspace/results/phase5-bench-baseline.json > /workspace/bench.log 2>&1 &
@@ -54,7 +54,12 @@ tail -f /workspace/bench.log
 ```
 
 (The key is created in the run's own shell and passed to the suite via the
-environment — it is never pasted into chat and never written to disk.)
+environment — it is never pasted into chat and never written to disk.
+The high rpm/tpm overrides are required: the default per-key limits are
+rpm=60 / tpm=100k and the ramp would throttle itself with 429s — observed
+2026-12-31 when the first baseline run hit the rpm bucket mid-s2. The
+suite now also reports `errors_by_kind` per level so throttling is visible
+in the JSON itself.)
 
 ## Tuning experiment matrix (measure → change → re-measure)
 
