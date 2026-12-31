@@ -150,6 +150,13 @@ model cache stays on the volume (`HF_HOME=/workspace/hf-cache`) because
 sequential writes are fine and it is the thing worth persisting. Override
 still possible via `VLLM_VENV`/`GATEWAY_VENV`.
 
+**Grafana /api/search returns 401 Unauthorized.**
+Cause: the pod-native startup passed provisioning paths but no auth config
+(anonymous Viewer existed only in the docker-compose variant). Fixed
+(2026-12-31, A5000 pod) by adding
+`cfg:default.auth.anonymous.enabled=true` +
+`cfg:default.auth.anonymous.org_role=Viewer` to the grafana server launch.
+
 **start_monitoring.sh aborts at the Prometheus/Grafana tar step.**
 Cause: RunPod volumes deny `chown`; running as root, tar tries to restore
 the archive's uid (1001 in the Prometheus release tarball) and exits
