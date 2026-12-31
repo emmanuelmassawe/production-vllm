@@ -71,7 +71,7 @@ the binding value is 8 → tested next value is 16.)
 | Tag | Change | Result vs baseline | Adopted? |
 |---|---|---|---|
 | baseline | v2.3 defaults (mns=8, gmem=0.85, prefix ON) | reference | — |
-| seqs16 | `--max-num-seqs 16` | PENDING | PENDING |
+| seqs16 | `--max-num-seqs 16` | **REJECTED (2026-12-31):** s1 c16 e2e p95 1174→1212 ms (+3.2%), TTFT p50 330→399 ms (+21%), s1 c8 TTFT p50 102→121 ms; s5 c8 p95 960→966 ms (+0.6%) while aggregate dropped −4.7% (692→660 exact). No level met the −5% p95 rule. Interpretation: the A5000 is compute-bound (~850 est tok/s ceiling); more batch slots split the same decode compute across more streams, worsening per-stream TTFT. | **NO — keep mns=8** |
 | gmem094 | `--gpu-memory-utilization 0.94` | PENDING | PENDING |
 | prefix-on | verified already ON | no change needed | — |
 
