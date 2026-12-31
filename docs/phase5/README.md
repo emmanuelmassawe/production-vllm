@@ -30,21 +30,31 @@ thread polls `nvidia-smi` every 2 s (util %, mem MiB → avg/peak). Full run
 
 ## Operator session (A5000 warm, ≈ $0.2–0.4)
 
+`/workspace/gateway.env` holds only gateway config (the key store keeps
+hashes — raw keys are minted per run and printed once), so the benchmark
+block mints its own key inline. One paste, no manual substitution:
+
 ```bash
 GATEWAY_PORT=8002 bash /workspace/bootstrap.sh          # warm start (~4-6 min)
 bash /workspace/start_monitoring.sh                     # monitoring live for the session
-set -a; . /workspace/gateway.env; set +a                # ADMIN key for the suite
-curl -fsSL -o /workspace/production-vllm/benchmarks/run_suite.py \
-  https://raw.githubusercontent.com/emmanuelmassawe/production-vllm/main/benchmarks/run_suite.py
-/root/gateway-venv/bin/python /workspace/production-vllm/benchmarks/run_suite.py \
-  --base http://127.0.0.1:8002 --model qwen2.5-7b-instruct \
-  --tag baseline --out /workspace/results/phase5-bench-baseline.json
 ```
 
-First run is **baseline** (bootstrap v2.3 flags). Then the experiment matrix
-below — one suite run per flag change, each with its own `--tag`, vLLM
-restarted between runs (`pkill -9 -f "vllm serve"` + re-run bootstrap section
-6 flags with the changed value).
+Then (single paste — creates the key, launches in background, tails):
+
+```bash
+curl -fsSL -o /workspace/production-vllm/benchmarks/run_suite.py \
+  https://raw.githubusercontent.com/emmanuelmassawe/production-vllm/main/benchmarks/run_suite.py
+mkdir -p /workspace/results
+set -a; . /workspace/gateway.env; set +a
+BENCH_KEY=$(/root/gateway-venv/bin/gateway-keys create --name phase5-bench | grep '^vllm_live_' | head -1) && \
+ADMIN_API_KEY="$BENCH_KEY" nohup /root/gateway-venv/bin/python /workspace/production-vllm/benchmarks/run_suite.py \
+  --base http://127.0.0.1:8002 --model qwen2.5-7b-instruct \
+  --tag baseline --out /workspace/results/phase5-bench-baseline.json > /workspace/bench.log 2>&1 &
+tail -f /workspace/bench.log
+```
+
+(The key is created in the run's own shell and passed to the suite via the
+environment — it is never pasted into chat and never written to disk.)
 
 ## Tuning experiment matrix (measure → change → re-measure)
 
