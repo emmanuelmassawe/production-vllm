@@ -85,4 +85,15 @@ Report: `benchmarks/results/phase3-report.md` (session fixes in
 `docs/phase3/RUNBOOK.md` §8). **AC-2.8 PASS** (graceful shutdown drained a
 live stream to completion). Optional: external URL test, cost note.
 **Cost: $0.41** of the approved $10 cap.
-**Next: Phase 4 (observability), pending approval.**
+
+**Phase 4: OBSERVABILITY VALIDATED (2026-12-31).** Prometheus 3.17.0 +
+Grafana 13.4.1 pod-native on the real stack (A5000, gateway :8002): all
+three scrape targets up=1, the 9 alert rules loaded (health ok), gateway
+metrics sampled through the Prometheus API, and both dashboards
+(`gateway-api`, `vllm-engine`) provisioned under folder "Inference
+Platform" (anonymous Viewer). Live `vllm:*` names captured
+(`kv_cache_usage_perc` correction merged). Report: `docs/phase4/README.md`
+(fix trail: PRs #14–#22, RUNBOOK §8).
+**Cost: $0.51** of the approved $10 cap (incl. the V100 and RTX 4000 Ada
+probe sessions that could not run AWQ / stalled on network-volume I/O).
+**Next: Phase 5 (performance engineering), pending approval.**

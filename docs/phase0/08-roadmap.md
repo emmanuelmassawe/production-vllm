@@ -59,6 +59,11 @@ GPU infrastructure and require explicit approval.
 - Validate with real scrapes; screenshot real dashboards only.
 - **GATE:** report observed metrics; mark uncollected series as missing.
 
+> **DONE (2026-12-31).** Report: `docs/phase4/README.md`. **Cost: $0.51**
+> of the $10 cap (A5000 validation session incl. two failed probe pods:
+> V100 rejected AWQ at cc 7.0, RTX 4000 Ada stalled on network-volume I/O).
+> AC-4.3 (DCGM) remains NOT TESTED — optional exporter.
+
 ## Phase 5 — Performance Engineering (approval required for GPU host)
 
 - Benchmark suite + datasets; run workloads (short/medium/long prompts, short/long
