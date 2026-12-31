@@ -1,5 +1,14 @@
 # production-vllm
 
+<img width="1366" height="643" alt="image" src="https://github.com/user-attachments/assets/a3d992e8-5271-4d95-bb05-18258082a308" />
+<img width="1364" height="718" alt="image" src="https://github.com/user-attachments/assets/1eb7f9a9-46e3-4e37-a222-9db280eb4cd1" />
+<img width="1362" height="721" alt="image" src="https://github.com/user-attachments/assets/643bb1ff-bc1c-4efb-beeb-75908be13f33" />
+<img width="1359" height="723" alt="image" src="https://github.com/user-attachments/assets/be596898-4487-4357-b9e2-f351e10d06eb" />
+
+
+
+
+
 A production-oriented LLM inference and serving platform: a secure FastAPI
 gateway in front of a pinned [vLLM](https://github.com/vllm-project/vllm)
 OpenAI-compatible inference engine, with API-key authentication, rate
