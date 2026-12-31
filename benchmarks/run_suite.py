@@ -285,12 +285,24 @@ def run_level(client: httpx.Client, base: str, model: str, key: str,
 
 def summarize(records: list[dict], wall: float, stream: bool) -> dict:
     ok = [r for r in records if r["status"] == 200]
-    errors = len(records) - len(ok)
+    failed = [r for r in records if r["status"] != 200]
+    errors = len(failed)
     out: dict = {
         "requests": len(records),
         "errors": errors,
         "error_rate_pct": round(errors / len(records) * 100, 2) if records else 0.0,
+        "errors_by_kind": {},
     }
+    for r in failed:
+        if r["status"] is None:
+            kind = "connect_error"
+        else:
+            kind = f"http_{r['status']}"
+        out["errors_by_kind"][kind] = out["errors_by_kind"].get(kind, 0) + 1
+    if failed:
+        samples = [r.get("error") for r in failed if r.get("error")]
+        if samples:
+            out["error_sample"] = samples[0][:120]
     if not ok:
         return out
     e2e = sorted(r["e2e_ms"] for r in ok if r["e2e_ms"] is not None)
@@ -360,6 +372,7 @@ def main() -> int:
     gpu.start()
 
     results: list[dict] = []
+    all_records: list[dict] = []
     try:
         for name, prompt_fn, max_tokens, stream, levels, n_req in scenarios:
             for level in levels:
@@ -369,6 +382,10 @@ def main() -> int:
                     client, args.base, args.model, key,
                     prompt_fn, max_tokens, stream, level, n_req,
                 )
+                for rec in records:
+                    rec["scenario"] = name
+                    rec["concurrency"] = level
+                all_records.extend(records)
                 summary = summarize(records, wall, stream)
                 summary.update({
                     "scenario": name, "concurrency": level,
@@ -394,7 +411,10 @@ def main() -> int:
                               "s5 is non-streaming with exact usage counts.",
     }
     out_path.write_text(json.dumps(report, indent=2))
+    records_path = out_path.with_name(out_path.stem + "-records.json")
+    records_path.write_text(json.dumps(all_records, indent=2))
     print(f"saved -> {out_path}")
+    print(f"records -> {records_path}")
     print(f"gpu: {json.dumps(gpu_summary)}")
     print("DONE.")
     return 0
