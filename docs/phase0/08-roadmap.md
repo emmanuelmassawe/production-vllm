@@ -89,6 +89,13 @@ GPU infrastructure and require explicit approval.
 - Document unresolved risks and recovery procedures.
 - **GATE:** security report; all critical findings closed or accepted in writing.
 
+> **DONE (2026-12-31).** Report: `docs/phase6/README.md` (evidence: two drill
+> runs on the live stack; JSON on the pod volume). Secret scan clean + CI
+> history job; revocation, oversize, model allowlist, CORS, 429 storm,
+> upstream-down 503 all as designed; rollback dry-run exit 0; OOM accepted in
+> writing (`docs/security.md` T9). Drill-script revocation bug fixed (PR #33)
+> — not a gateway defect.
+
 ## Phase 7 — Public Demo (Hugging Face ZeroGPU, isolated)
 
 - Evaluate ZeroGPU constraints; build a demo Space separate from production

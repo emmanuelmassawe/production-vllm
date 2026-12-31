@@ -105,4 +105,12 @@ Benchmark suite (`benchmarks/run_suite.py`): concurrency ramp 1→16 across
 1647→800 ms, −51.4%; aggregate +70.5%) → production flags now
 `gmem 0.94 / mns 8 / prefix-caching` (bootstrap default updated). Report:
 `benchmarks/results/phase5-report.md` (session cost pending operator).
-**Next: Phase 6 (security & reliability validation).**
+
+**Phase 6: SECURITY & RELIABILITY VALIDATION COMPLETE (2026-12-31, same pod).**
+Drills on the live stack (2 runs, 0 failed expectations): auth 401 ×3 incl.
+key revocation end-to-end, oversize/model 400, CORS deny, 429 storm with
+Retry-After, upstream-down → structured 503, rollback dry-run exit 0, GPU-OOM
+accepted in writing. Secret scan clean + CI history job (PR #32). Reports:
+`docs/phase6/README.md`, `docs/security.md`. Post-drill restore: smoke 9/9,
+overhead 5.36 ms, streaming first chunk 0.036 s.
+**Next: Phase 7 (public demo on Hugging Face ZeroGPU), pending approval.**
