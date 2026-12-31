@@ -153,13 +153,15 @@ still possible via `VLLM_VENV`/`GATEWAY_VENV`.
 **Grafana /api/search returns 401 Unauthorized.**
 Cause 1: the pod-native startup passed provisioning paths but no auth
 config (anonymous Viewer existed only in the docker-compose variant).
-Cause 2 (after the first fix): `cfg:default.auth.anonymous.*` only edits
-the *defaults* layer, which is overridden by the config file itself — the
-launch passes `--config conf/defaults.ini`, whose `[auth.anonymous]` says
-`enabled = false`. Working fix (2026-12-31, A5000 pod): env vars on the
-launch — `GF_AUTH_ANONYMOUS_ENABLED=true` +
-`GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer` (env vars beat the config file; same
-settings as the docker-compose variant).
+Cause 2 (after the first fix): `cfg:default.*` only edits the *defaults*
+layer, which is overridden by the config file itself — the launch passes
+`--config conf/defaults.ini`, whose `[auth.anonymous]` says
+`enabled = false` and whose `[paths]` also wins over
+`cfg:default.paths.provisioning` (that second loss made /api/search return
+`[]` — zero dashboards — after auth was fixed). Working fix (2026-12-31,
+A5000 pod): pass everything as env vars on the launch — `GF_PATHS_*`,
+`GF_AUTH_ANONYMOUS_ENABLED=true`, `GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer` —
+env vars beat the config-file layer and mirror docker-compose exactly.
 
 **start_monitoring.sh aborts at the Prometheus/Grafana tar step.**
 Cause: RunPod volumes deny `chown`; running as root, tar tries to restore

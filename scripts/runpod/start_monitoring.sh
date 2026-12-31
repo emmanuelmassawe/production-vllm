@@ -63,15 +63,15 @@ nohup "$PROM_DIR/prometheus" \
 echo $! > /workspace/prometheus.pid
 echo "prometheus pid $(cat /workspace/prometheus.pid); log: /workspace/prometheus.log"
 
+GF_PATHS_DATA=/workspace/grafana-data \
+GF_PATHS_LOGS=/workspace/grafana-data/logs \
+GF_PATHS_PLUGINS=/workspace/grafana-data/plugins \
+"GF_PATHS_PROVISIONING=$WORKDIR/monitoring/grafana/provisioning" \
 GF_AUTH_ANONYMOUS_ENABLED=true \
 GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer \
 nohup "$GRAF_DIR/bin/grafana" server \
   --homepath "$GRAF_DIR" \
   --config "$GRAF_DIR/conf/defaults.ini" \
-  cfg:default.paths.data=/workspace/grafana-data \
-  cfg:default.paths.logs=/workspace/grafana-data/logs \
-  cfg:default.paths.plugins=/workspace/grafana-data/plugins \
-  "cfg:default.paths.provisioning=$WORKDIR/monitoring/grafana/provisioning" \
   > /workspace/grafana.log 2>&1 &
 echo $! > /workspace/grafana.pid
 echo "grafana pid $(cat /workspace/grafana.pid); log: /workspace/grafana.log"
@@ -107,6 +107,10 @@ if echo "$UP_JSON" | grep -q '"metric"'; then
 else
   echo "(up not populated yet - check: curl -s 'http://127.0.0.1:9090/api/v1/query?query=up')"
 fi
+
+echo
+echo "Grafana dashboards provisioned (should list the two titles):"
+curl -fsS 'http://127.0.0.1:3000/api/search' 2>/dev/null | head -c 1200; echo
 
 echo
 echo "Sample gateway metrics (should be non-empty):"
