@@ -75,12 +75,12 @@ executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-6.1 | No secrets in Git | repo scan + CI secret scan | NOT TESTED |
-| AC-6.2 | No public vLLM exposure | network/compose review | NOT TESTED |
-| AC-6.3 | Threat model maintained | `docs/security.md` | NOT TESTED |
-| AC-6.4 | Failure scenarios behave as designed | test/runbook output | NOT TESTED |
-| AC-6.5 | Rollback procedure documented + dry-run | runbook | NOT TESTED |
-| AC-6.6 | Recovery procedures documented | runbook | NOT TESTED |
+| AC-6.1 | No secrets in Git | repo scan + CI secret scan | **PASS** (tools/secret_scan.py clean on tracked files + full-history CI job green since PR #32) |
+| AC-6.2 | No public vLLM exposure | network/compose review | **PASS** (vllm service publishes no ports; only 8001 exposed on pods = RunPod port agent; docs/security.md T5) |
+| AC-6.3 | Threat model maintained | `docs/security.md` | **PASS** (living page: T1–T10 + accepted risks) |
+| AC-6.4 | Failure scenarios behave as designed | test/runbook output | **PASS** (2026-12-31 pod drills, 2 runs, 0 failed expectations: 401 ×3 incl. revocation, 400 oversize/model, CORS deny, 429 storm + Retry-After 29, upstream-down 503 structured; OOM accepted in writing) |
+| AC-6.5 | Rollback procedure documented + dry-run | runbook | **PASS** (pip --dry-run vllm==0.35.0 exit 0 on pod; procedure in docs/phase6/README.md) |
+| AC-6.6 | Recovery procedures documented | runbook | **PASS** (RUNBOOK §8/§9 + phase6 README: stack recovery, key rotation, monitoring restart, repo reset) |
 
 ## 7. Operations & docs
 

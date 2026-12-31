@@ -1,6 +1,23 @@
 # Phase 6 — Security & Reliability Validation
 
-**Status: tooling authored + CI-validated; pod drills run on the live adopted-config stack (2026-12-31, same session as Phase 5 — no extra bootstrap needed). Gate: security report with all critical findings closed or accepted in writing.**
+**Status: VALIDATED (2026-12-31, live stack on the adopted config). Two drill runs on the pod; combined: 0 failed expectations. All section-6 ACs PASS.**
+
+## Evidence (operator runs, JSON on the pod)
+
+**Run 1 — destructive (`/workspace/results/phase6-drills.json`, before the drill fix):**
+- `auth_missing` 401, `auth_bad_key` 401, `oversized_prompt_rejected` 400 (`prompt is 200000 characters; limit is 30000`), `disallowed_model_rejected` 400, `cors_deny_unknown_origin` no ACAO — all PASS.
+- `rate_limit_429_retry_after` PASS (Retry-After: 29); `rate_limit_storm` codes `[200, 200, 429]` PASS.
+- `upstream_down_5xx` **PASS: 503 `upstream_unavailable`** (structured error, design behavior); `health_during_outage` 200 `{"status":"ok"}` (gateway liveness; `/ready` is the upstream check).
+- `rollback_dry_run_vllm_0350` PASS (exit 0, "Would install vllm-0.35.0").
+- `revoked_key_rejected` FAILED — drill-script bug (16-char match vs 12-char KEY_PREFIX_LEN), fixed in PR #33; **not a gateway defect** (gateway correctly rejected the key in run 2).
+- `gpu_oom_not_forced` recorded (accepted in writing).
+
+**Run 2 — non-destructive (`/workspace/results/phase6-drills-security2.json`, after PR #33):**
+- `summary: {"total": 11, "passed": 9, "failed": 0, "skipped_or_recorded": 2}`.
+- `revoked_key_rejected` **PASS: 401 "API key revoked"** (key_id 8dc22f6cf6d6f327) — revocation works end-to-end.
+- `upstream_down_5xx` skipped (destructive disabled; run-1 evidence stands).
+
+**Post-drill restore validation:** bootstrap (with `reset --hard` + EngineCore cleanup) → smoke **9/9**, proxy overhead **5.36 ms**, streaming first chunk 0.036 s, GPU 22367 MiB (0.94 config live).
 
 ## Scope (per `docs/phase0/08-roadmap.md` Phase 6)
 
@@ -61,9 +78,9 @@ the final bootstrap restores the stack (and re-validates with smoke 9/9).
 
 ## Acceptance mapping
 
-- AC-6.1 no secrets in Git — secret scan clean on tracked files (run at authoring) + CI job with `--history`.
-- AC-6.2 no public vLLM exposure — compose review (vllm: no published ports) + pod template reality (only 8001 exposed) → documented in `docs/security.md` T5.
-- AC-6.3 threat model maintained — `docs/security.md` (this commit).
-- AC-6.4 failure scenarios behave as designed — pod drills JSON (pending run).
-- AC-6.5 rollback documented + dry-run — dry-run in drills; procedure above.
-- AC-6.6 recovery procedures documented — RUNBOOK §8/§9 + summary above.
+- AC-6.1 no secrets in Git — **PASS**: secret scan clean on tracked files at authoring; CI job "Security (secret scan with history)" green on every push since PR #32.
+- AC-6.2 no public vLLM exposure — **PASS**: compose review (vllm service publishes no ports; gateway is the only edge) + pod reality (only 8001 exposed, held by RunPod's port agent); documented in `docs/security.md` T5.
+- AC-6.3 threat model maintained — **PASS**: `docs/security.md` (T1–T10 + accepted risks, living page).
+- AC-6.4 failure scenarios behave as designed — **PASS**: drill runs 1+2 (auth 401 ×3 incl. revocation, oversize 400, model 400, CORS deny, 429 storm + Retry-After, upstream-down 503 structured; OOM accepted in writing).
+- AC-6.5 rollback documented + dry-run — **PASS**: `pip install --dry-run vllm==0.35.0` exit 0 on the pod; full procedure in this README + RUNBOOK.
+- AC-6.6 recovery procedures documented — **PASS**: RUNBOOK §8/§9 + summary above (stack recovery, key rotation, monitoring restart, repo reset).
