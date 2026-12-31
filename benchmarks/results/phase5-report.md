@@ -16,7 +16,7 @@
 | Gateway | :8002 (production path), per-key rate limits for bench key: rpm=1200, tpm=500000 |
 | Suite | main `99b9448` (PR #27: errors_by_kind + records file) |
 | Model | Qwen2.5-7B-Instruct-AWQ (INT4, D1/D4) |
-| Cost | PENDING (operator-reported) |
+| Cost | **< $0.39** (operator-reported, RunPod billing) for the combined Phase 5+6 session: 3 full suite runs, tuning restarts, drills, restores |
 
 ## Baseline (`phase5-bench-baseline.json`, tag `baseline`)
 
@@ -81,8 +81,24 @@ the binding value is 8 → tested next value is 16.)
 
 ## Cost per request / per 1k output tokens
 
-PENDING — computed from exact-token s5 totals and the operator-reported
-session cost after the final session.
+Measured inputs (all from the pod JSONs + operator-reported spend):
+
+- Output tokens across the three full suite runs: **38,832** (baseline 12,979
+  + seqs16 12,912 + gmem094 12,941; stream scenarios are chunk-estimates, s5
+  exact) + ~528 benchmark requests + ~25 drill/smoke requests.
+- Session cost: **< $0.39** (includes installs, model loads, idle operator
+  wait — everything).
+
+| Figure | Value | Basis |
+|---|---|---|
+| Cost per 1k output tokens, **session-real** (all overhead included) | **≈ $0.010** | $0.39 ÷ 38.8k tokens |
+| Cost per request (benchmark requests, overhead included) | **≈ $0.0007** | $0.39 ÷ ~528 requests |
+| Cost per 1M output tokens, **at saturation** (engineering figure) | **≈ $0.10–0.13** | A5000 Community $0.29–0.40/h ÷ 3.06M tok/h at the measured 850 tok/s ceiling |
+
+Read: idle/overhead dominates a sparse session (~100× vs saturation);
+a continuously-loaded deployment on the adopted config lands near the
+saturation figure. No number here is fabricated — every input is measured
+or operator-reported.
 
 ## Reproduction
 

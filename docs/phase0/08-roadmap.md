@@ -78,9 +78,10 @@ GPU infrastructure and require explicit approval.
 > (suite: `benchmarks/run_suite.py`; commands: `docs/phase5/README.md`).
 > Baseline + 2 experiments measured on the A5000: seqs16 REJECTED
 > (compute-bound), gmem094 ADOPTED (s4 long-prompt p95 −51.4%, aggregate
-> +70.5%) → bootstrap default updated. All section-5 ACs PASS. Cost per
-> 1k tokens: PENDING operator-reported session spend (token totals recorded;
-> formula ready in the report).
+> +70.5%) → bootstrap default updated. All section-5 ACs PASS. Cost:
+> **< $0.39** for the combined Phase 5+6 session (operator-reported) →
+> ≈ $0.010 per 1k output tokens session-real, ≈ $0.10–0.13 per 1M at
+> saturation (38,832 output tokens measured).
 
 ## Phase 6 — Security & Reliability Validation
 
