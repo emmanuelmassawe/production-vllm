@@ -25,8 +25,13 @@ set -euo pipefail
 REPO_URL="${REPO_URL:-https://github.com/emmanuelmassawe/production-vllm.git}"
 BRANCH="${BRANCH:-main}"
 WORKDIR="${WORKDIR:-/workspace/production-vllm}"
-VLLM_VENV="${VLLM_VENV:-/workspace/vllm-venv}"
-GATEWAY_VENV="${GATEWAY_VENV:-/workspace/gateway-venv}"
+# venvs live on the pod's LOCAL disk: /workspace is a RunPod network volume
+# whose random-file I/O is slow enough that extracting vLLM's ~30k files can
+# take 30+ minutes or stall. Local-disk venvs reinstall in 2-4 minutes each
+# session; the expensive thing worth persisting (the 5.6 GB model cache)
+# stays on the volume via HF_HOME below.
+VLLM_VENV="${VLLM_VENV:-/root/vllm-venv}"
+GATEWAY_VENV="${GATEWAY_VENV:-/root/gateway-venv}"
 MODEL="${MODEL:-Qwen/Qwen2.5-7B-Instruct-AWQ}"
 MODEL_ID="${MODEL_ID:-qwen2.5-7b-instruct}"
 VLLM_PORT="${VLLM_PORT:-8000}"
@@ -94,7 +99,8 @@ echo "== 4/8 Installing vllm==0.36.0 (skipped when warm) =="
 if [ "$VLLM_WARM" -eq 1 ]; then
   echo "skipped - warm vLLM already provides the server"
 else
-  "$VLLM_VENV/bin/pip" install -q --no-cache-dir "vllm==0.36.0"
+  # No -q: this is the longest step (~2-5 min on local disk); show progress.
+  "$VLLM_VENV/bin/pip" install --no-cache-dir "vllm==0.36.0"
   "$VLLM_VENV/bin/python" -c "import vllm; print('vllm', vllm.__version__)"
 fi
 
