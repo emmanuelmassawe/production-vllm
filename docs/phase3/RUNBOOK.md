@@ -130,6 +130,16 @@ curl. Do not fight it - move the gateway:
 (all URLs in gateway.env, smoke and overhead follow `GATEWAY_PORT`). If the
 external proxy URL is needed, expose the same port in the pod template.
 
+**GPU compatibility: AWQ requires compute capability ≥ 7.5 (Turing or newer).**
+Volta GPUs (Tesla V100, cc 7.0) are NOT usable with the AWQ quantization pin —
+vLLM fails at engine-config time with
+`The quantization method auto_awq is not supported for the current GPU.
+Minimum capability: 75. Current capability: 70.` The bootstrap detects the
+dead process and prints this log tail. Valid GPUs: T4, RTX 20/30/40 series,
+A5000/A10/L4/A100 (i.e. the "any single GPU ≥ 16 GB" note below the table
+must read "≥ 16 GB **and compute capability ≥ 7.5**"). The FP16 unquantized
+7B does not fit usefully on a V100-16GB either (~15 GB weights alone).
+
 **Model cache location:** bootstrap v2 sets `HF_HOME=/workspace/hf-cache` so
 the 5.6 GB download persists on the kept volume across sessions.
 

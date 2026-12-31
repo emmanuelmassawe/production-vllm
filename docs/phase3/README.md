@@ -15,7 +15,7 @@
 | Item | Value |
 |---|---|
 | Provider | RunPod (user account; API token stored as a pod secret, **never** in the repo) |
-| GPU | 1× RTX 4090 24 GB (production target D3) — Phase 1 showed 11.9/15.4 GB used on T4, so 24 GB gives headroom. Any single GPU ≥ 16 GB is valid for validation; multi-GPU is not needed for a 7B model. |
+| GPU | 1× RTX 4090 24 GB (production target D3) — Phase 1 showed 11.9/15.4 GB used on T4, so 24 GB gives headroom. Any single GPU ≥ 16 GB **with compute capability ≥ 7.5 (Turing+)** is valid for validation — AWQ does not run on Volta (V100, cc 7.0); multi-GPU is not needed for a 7B model. |
 | vCPU/RAM | ≥ 8 vCPU / ≥ 32 GB RAM |
 | Disk/volume | 60 GB persistent volume (model ~5.6 GB + torch/runtime + HF cache headroom) |
 | Mode | **On-demand sessions only** (start → validate → stop), no 24/7 |
