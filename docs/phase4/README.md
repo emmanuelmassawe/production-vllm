@@ -1,6 +1,6 @@
 # Phase 4 — Observability
 
-**Status: VALIDATED on a real pod (2026-12-31, RTX A5000 24564 MiB, vLLM 0.36.0, gateway :8002). All scrape/alert/dashboard evidence collected from live Prometheus + Grafana; cost recorded separately in the phase report once the operator reports it.**
+**Status: VALIDATED on a real pod (2026-12-31, RTX A5000 24564 MiB, vLLM 0.36.0, gateway :8002). All scrape/alert/dashboard evidence collected from live Prometheus + Grafana. Operator-reported cost: $0.51 of the approved $10 cap (includes the two probe pods that could not run the stack: V100 AWQ rejection, RTX 4000 Ada network-volume stall).**
 
 ## Scope delivered (this commit)
 
