@@ -61,6 +61,10 @@ else
   pkill -f "vllm serve" 2>/dev/null || true
   sleep 2
   pkill -9 -f "vllm serve" 2>/dev/null || true
+  # The engine child renames itself (setproctitle "VLLM::EngineCore") and
+  # survives a "vllm serve" pkill, holding VRAM and the port - kill it too.
+  pkill -9 -f "VLLM::EngineCore" 2>/dev/null || true
+  pkill -9 -f EngineCore 2>/dev/null || true
 fi
 # Wait until the gateway port actually refuses connections (max ~30 s).
 port_free=0
@@ -114,7 +118,10 @@ echo "== 5/8 Repo + gateway into its own venv =="
 if [ -d "$WORKDIR/.git" ]; then
   git -C "$WORKDIR" fetch origin "$BRANCH"
   git -C "$WORKDIR" checkout "$BRANCH"
-  git -C "$WORKDIR" pull --ff-only origin "$BRANCH"
+  # reset --hard instead of pull: the session repo must mirror the branch
+  # exactly, and an untracked file that shadows an incoming tracked file
+  # (e.g. run_suite.py fetched by curl earlier) aborts pull --ff-only.
+  git -C "$WORKDIR" reset --hard "origin/$BRANCH"
 else
   git clone --branch "$BRANCH" "$REPO_URL" "$WORKDIR"
 fi
