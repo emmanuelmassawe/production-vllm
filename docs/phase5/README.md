@@ -63,12 +63,19 @@ in the JSON itself.)
 
 ## Tuning experiment matrix (measure → change → re-measure)
 
+Baseline flags (bootstrap v2.3): `--gpu-memory-utilization 0.85
+--max-model-len 8192 --max-num-seqs 8 --enable-prefix-caching
+--disable-log-requests`. The baseline run (2026-12-31) showed the conc-16
+knee is caused by `max-num-seqs 8` (TTFT p50 102→330 ms, e2e p95 640→1174 ms
+while aggregate stays ~flat) — so the first experiment is the next value up,
+not an arbitrary 128.
+
 | Tag | Change | Hypothesis to verify |
 |---|---|---|
-| `baseline` | bootstrap v2.3 defaults | reference point |
-| `mns128` | `--max-num-seqs 128` (from 256 default) | lower queueing → better p95 at conc 8–16 |
-| `gmem094` | `--gpu-memory-utilization 0.94` (from 0.90) | bigger KV cache → more concurrent capacity |
-| `prefix-on` | confirm `--enable-prefix-caching` state | repeated-prompt scenario gains |
+| `baseline` | v2.3 defaults (mns=8, gmem=0.85, prefix ON) | reference point |
+| `seqs16` | `--max-num-seqs 16` | conc-16 queueing collapses → TTFT/e2e p95 improve ≥5%, aggregate ~flat |
+| `gmem094` | `--gpu-memory-utilization 0.94` (from 0.85) | +~2.2 GiB KV cache → headroom for higher conc/longer contexts |
+| `prefix-on` | verified already ON in baseline | no change needed (recorded) |
 
 Decision rule: adopt a change only if **p95 e2e at conc ≥ 8 improves ≥ 5%**
 without a >2% error rate; otherwise keep the previous flag set and record why.
