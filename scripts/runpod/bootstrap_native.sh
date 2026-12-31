@@ -139,7 +139,7 @@ else
   nohup "$VLLM_VENV/bin/vllm" serve "$MODEL" \
     --quantization awq --served-model-name "$MODEL_ID" \
     --host 0.0.0.0 --port "$VLLM_PORT" \
-    --gpu-memory-utilization 0.85 --max-model-len 8192 --max-num-seqs 8 \
+    --gpu-memory-utilization 0.94 --max-model-len 8192 --max-num-seqs 8 \
     --enable-prefix-caching --disable-log-requests \
     > /workspace/vllm.log 2>&1 &
   echo $! > /workspace/vllm.pid
