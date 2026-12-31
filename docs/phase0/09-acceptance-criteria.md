@@ -68,8 +68,8 @@ executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
 | AC-5.5 | Output/total tokens per second measured | Phase 1 report §7 | **PASS** (single run + exact per-req tok/s in suite s5) |
 | AC-5.6 | GPU utilization/memory measured | Phase 1 report §7 | **PASS** (sampler: util avg 94–96%, mem per config; per-run in phase5 report) |
 | AC-5.7 | Error rate measured under load | benchmark result | **PASS** (0 errors across 3 full suite runs; per-level `errors_by_kind`; rate-limiter 429 behavior documented and keyed around, not an error condition) |
-| AC-5.8 | Results reproducible (recorded command/metadata) | scripts + result files | **PARTIAL** (one recorded run) |
-| AC-5.9 | Configuration comparison backed by measurements | two+ runs | NOT TESTED |
+| AC-5.8 | Results reproducible (recorded command/metadata) | scripts + result files | **PASS** (committed suite with deterministic corpus + metadata per run; 3 full recorded runs, raw JSON + records on the volume) |
+| AC-5.9 | Configuration comparison backed by measurements | two+ runs | **PASS** (baseline vs seqs16 REJECTED vs gmem094 ADOPTED — sequential same-pod runs, adopt rule applied; phase5 report tables) |
 
 ## 6. Security & reliability
 
@@ -86,21 +86,21 @@ executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-7.1 | Deployment instructions documented | `docs/deployment.md` | NOT TESTED |
-| AC-7.2 | Runbook + troubleshooting documented | `docs/operations-runbook.md`, `docs/troubleshooting.md` | NOT TESTED |
-| AC-7.3 | Cost analysis with real measurements | `docs/cost-analysis.md` | NOT TESTED |
-| AC-7.4 | Benchmark methodology documented | `docs/benchmarking.md` | NOT TESTED |
-| AC-7.5 | Model evaluation documented | `docs/model-evaluation.md` | NOT TESTED |
-| AC-7.6 | ADRs for major decisions | `docs/adr/` | NOT TESTED |
-| AC-7.7 | README complete and accurate | README | NOT TESTED |
+| AC-7.1 | Deployment instructions documented | `docs/deployment.md` | **PASS** (pod-native validated path + serverless demo + compose status; docs/deployment.md) |
+| AC-7.2 | Runbook + troubleshooting documented | `docs/operations-runbook.md`, `docs/troubleshooting.md` | **PASS** (both written from validated procedures; every troubleshooting entry is an observed+fixed incident) |
+| AC-7.3 | Cost analysis with real measurements | `docs/cost-analysis.md` | **PASS** (operator-reported per session; ≈$0.010/1k tokens session-real; ≈$0.10–0.13/1M at saturation; demo scale-to-zero model) |
+| AC-7.4 | Benchmark methodology documented | `docs/benchmarking.md` | **PASS** (design, metric sources, tuning protocol, honest limitations) |
+| AC-7.5 | Model evaluation documented | `docs/model-evaluation.md` | **PASS** (operational evaluation measured; quality-benchmark gap stated honestly on the production checklist) |
+| AC-7.6 | ADRs for major decisions | `docs/adr/` | **PASS** (ADR-001..007: engine, AWQ, gateway/venvs, rate limiter, pod shape, demo architecture, evidence-first process) |
+| AC-7.7 | README complete and accurate | README | **PASS** (rewritten 2026-12-31: validated architecture, phases status, quickstart, docs map) |
 
 ## 8. Deployment
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-8.1 | RunPod deployment works | deployment log | BLOCKED (approval) |
-| AC-8.2 | Public demo separate and labeled | demo link | NOT TESTED |
-| AC-8.3 | Production readiness review signed off | Phase 8 report | BLOCKED |
+| AC-8.1 | RunPod deployment works | deployment log | **PASS** (pod-native: 3 sessions 2026-12-30/31, bootstrap reproducible, smoke 9/9 ×3; serverless demo live 2026-12-31) |
+| AC-8.2 | Public demo separate and labeled | demo link | **PASS** (https://emmanuelelo-qwen-awq-demo.hf.space — DEMO-labeled UI, demo-scoped key limited to the demo endpoint, isolation statement docs/phase7/README.md) |
+| AC-8.3 | Production readiness review signed off | Phase 8 report | **PENDING USER SIGN-OFF** (review complete: docs/phase8/README.md — gate is the operator's explicit approval) |
 
 ## 9. Honesty constraints (from agent.md §21)
 
@@ -112,8 +112,9 @@ executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
 
 ## 10. Current status
 
-- **Phase 1: PASS.** Inference, streaming, `/v1/models`, vLLM metrics, and
-  single-request TTFT/TPOT/throughput/GPU measurements are evidenced.
-- **Not yet covered:** `/v1/completions`, concurrency ramp, percentiles, gateway
-  behaviour, DCGM scraping, security tests, deployment.
-- Next gate: Phase 2 (core gateway) approval.
+- **Phases 0–7: COMPLETE with evidence** (see `docs/phase0/08-roadmap.md`
+  gates and per-phase reports). Section-7 docs closed 2026-12-31 (AC-7.1–7.7).
+- **Classification:** see `docs/phase8/README.md` — the production readiness
+  review with PASS/FAIL/BLOCKED/NOT TESTED for every criterion, critical
+  unresolved items, and the production-launch checklist (D3 target).
+- Next gate: **Phase 8 user sign-off** (AC-8.3).
