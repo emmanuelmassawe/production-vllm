@@ -150,6 +150,14 @@ model cache stays on the volume (`HF_HOME=/workspace/hf-cache`) because
 sequential writes are fine and it is the thing worth persisting. Override
 still possible via `VLLM_VENV`/`GATEWAY_VENV`.
 
+**start_monitoring.sh aborts at the Prometheus/Grafana tar step.**
+Cause: RunPod volumes deny `chown`; running as root, tar tries to restore
+the archive's uid (1001 in the Prometheus release tarball) and exits
+non-zero after extracting. Fixed (2026-12-31, A5000 pod) with
+`--no-same-owner --no-same-permissions` on both tar invocations. Re-download
+the script from main and re-run; partial extractions are redone because the
+binary-existence checks did not pass.
+
 **Model cache location:** bootstrap v2 sets `HF_HOME=/workspace/hf-cache` so
 the 5.6 GB download persists on the kept volume across sessions.
 
