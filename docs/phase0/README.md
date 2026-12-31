@@ -104,7 +104,9 @@ Benchmark suite (`benchmarks/run_suite.py`): concurrency ramp 1→16 across
 (compute-bound — TTFT regressed); `gmem094` ADOPTED (long-prompt s4 p95
 1647→800 ms, −51.4%; aggregate +70.5%) → production flags now
 `gmem 0.94 / mns 8 / prefix-caching` (bootstrap default updated). Report:
-`benchmarks/results/phase5-report.md` (session cost pending operator).
+`benchmarks/results/phase5-report.md`. Session cost (Phase 5+6 combined):
+**< $0.39** operator-reported → ≈ $0.010 per 1k output tokens incl. all
+session overhead; ≈ $0.10–0.13 per 1M output tokens at saturation.
 
 **Phase 6: SECURITY & RELIABILITY VALIDATION COMPLETE (2026-12-31, same pod).**
 Drills on the live stack (2 runs, 0 failed expectations): auth 401 ×3 incl.

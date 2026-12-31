@@ -19,6 +19,8 @@
 
 **Post-drill restore validation:** bootstrap (with `reset --hard` + EngineCore cleanup) → smoke **9/9**, proxy overhead **5.36 ms**, streaming first chunk 0.036 s, GPU 22367 MiB (0.94 config live).
 
+**Session cost (Phases 5+6 combined, operator-reported):** **< $0.39** — recorded in `benchmarks/results/phase5-report.md` with the cost-per-token derivation (38,832 measured output tokens → ≈ $0.010/1k session-real, ≈ $0.10–0.13 per 1M at saturation).
+
 ## Scope (per `docs/phase0/08-roadmap.md` Phase 6)
 
 - Execute the security test plan; failure scenarios: upstream down, timeout, GPU OOM, rate-limit storm, key revocation.
