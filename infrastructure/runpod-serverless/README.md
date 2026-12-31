@@ -50,9 +50,17 @@ curl -s -X POST "https://api.runpod.ai/v2/${ENDPOINT_ID}/runsync" \
   -d '{"input":{"openai_route":"/v1/chat/completions","openai_input":{"model":"Qwen/Qwen2.5-7B-Instruct-AWQ","messages":[{"role":"user","content":"Say OK"}],"max_tokens":16,"temperature":0}}}' | head -c 800; echo
 ```
 
-Expected (first call may take minutes — cold start): `{"status":"COMPLETED",
-"output":{"choices":[{"message":{"content":"..."`. If the shape differs,
-check the template's request docs and adjust `space/app.py` to match.
+**CONFIRMED live (2026-12-31, endpoint `x23pb1evvkmxrg`, 24 GB tier):**
+`{"status":"COMPLETED", "delayTime":77710, "executionTime":590,
+"output":[ { "choices":[{"message":{"content":"OK",...}}],
+"model":"Qwen/Qwen2.5-7B-Instruct-AWQ", "usage":{...} } ] }`
+- The response shape is `output` as an **array** of OpenAI chat.completion
+  objects — `space/app.py` handles both shapes.
+- Cold start ≈ **78 s** delay (worker boot + volume-cached model load);
+  warm execution ≈ **0.6 s**. First call after idle returns `IN_QUEUE`
+  quickly if the hold window passes — simply retry.
+- The template ships **vLLM 0.35.0** (fingerprint confirmed) — acceptable
+  for the demo; it is also our pinned rollback version.
 
 ## Part C — Hugging Face Space (~5 min)
 
