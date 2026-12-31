@@ -66,16 +66,17 @@ in the JSON itself.)
 Baseline flags (bootstrap v2.3): `--gpu-memory-utilization 0.85
 --max-model-len 8192 --max-num-seqs 8 --enable-prefix-caching
 --disable-log-requests`. The baseline run (2026-12-31) showed the conc-16
-knee is caused by `max-num-seqs 8` (TTFT p50 102→330 ms, e2e p95 640→1174 ms
-while aggregate stays ~flat) — so the first experiment is the next value up,
-not an arbitrary 128.
+knee (TTFT p50 102→330 ms, e2e p95 640→1174 ms, aggregate ~flat). The
+`seqs16` experiment tested the hypothesis that the knee was queueing —
+**rejected**: the GPU is compute-bound and raising slots worsened per-stream
+TTFT (report table). The knee is compute saturation, not a tunable queue.
 
-| Tag | Change | Hypothesis to verify |
-|---|---|---|
-| `baseline` | v2.3 defaults (mns=8, gmem=0.85, prefix ON) | reference point |
-| `seqs16` | `--max-num-seqs 16` | conc-16 queueing collapses → TTFT/e2e p95 improve ≥5%, aggregate ~flat |
-| `gmem094` | `--gpu-memory-utilization 0.94` (from 0.85) | +~2.2 GiB KV cache → headroom for higher conc/longer contexts |
-| `prefix-on` | verified already ON in baseline | no change needed (recorded) |
+| Tag | Change | Hypothesis to verify | Outcome |
+|---|---|---|---|
+| `baseline` | v2.3 defaults (mns=8, gmem=0.85, prefix ON) | reference point | measured |
+| `seqs16` | `--max-num-seqs 16` | conc-16 queueing collapses | **REJECTED** (no −5% p95 gain; TTFT regressed) |
+| `gmem094` | `--gpu-memory-utilization 0.94` (from 0.85) | +~2.2 GiB KV cache → headroom | PENDING |
+| `prefix-on` | verified already ON in baseline | no change needed | recorded |
 
 Decision rule: adopt a change only if **p95 e2e at conc ≥ 8 improves ≥ 5%**
 without a >2% error rate; otherwise keep the previous flag set and record why.
