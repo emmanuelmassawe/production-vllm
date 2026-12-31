@@ -11,7 +11,7 @@ step 4 back to the agent, who writes `benchmarks/results/phase3-report.md`.
 **Topology note:** RunPod pods do not support Docker-in-Docker, so the compose
 stack (Option A) is not used on RunPod. The pod runs vLLM and the gateway
 natively (Option B) with the same topology: vLLM on localhost:8000, gateway on
-:8001 (the only exposed port). Compose/Dockerfile evidence comes from the CI
+:8002 (default; 8001 is held by RunPod's port agent when exposed). Compose/Dockerfile evidence comes from the CI
 `docker` job instead.
 
 ## 0. Preconditions
@@ -27,7 +27,7 @@ natively (Option B) with the same topology: vLLM on localhost:8000, gateway on
 | GPU | 1× RTX 4090 (24 GB) — verify live price (indicative ~$0.30–0.46/h). **Any single NVIDIA GPU ≥ 16 GB works** (AWQ 7B used 11.9 GB on a T4); if a different GPU is used, record it in the report — the D3 production target stays RTX 4090. |
 | Template | Any CUDA 12.x template with Python ≥ 3.10 (e.g. RunPod's official PyTorch/CUDA template). Alternative: custom image `vllm/vllm-openai:v0.36.0` with the entrypoint overridden to a shell — then edit `bootstrap_native.sh` to skip its vLLM install step. |
 | Volume (disk) | 60 GB, mounted at `/workspace` |
-| Ports | Expose **HTTP port 8001** only (RunPod gives a `*.proxy.runpod.net` URL) |
+| Ports | Expose **HTTP port 8001** (RunPod's in-pod agent binds it internally; the gateway therefore binds **8002** — override with `GATEWAY_PORT`) |
 | Env vars | `HUGGING_FACE_HUB_TOKEN=<token>` |
 | Session length | Validate, collect evidence, then **Stop the pod** (volume kept) |
 
@@ -55,8 +55,8 @@ writes `/workspace/results/phase3-smoke.json` and `phase3-overhead.json`.
 
 ```bash
 nvidia-smi                                   # record GPU + memory used
-curl -s http://127.0.0.1:8001/health         # {"status":"ok"}
-curl -s http://127.0.0.1:8001/ready          # {"status":"ready", ...}
+curl -s http://127.0.0.1:8002/health         # {"status":"ok"}
+curl -s http://127.0.0.1:8002/ready          # {"status":"ready", ...}
 # External check (from your laptop): the RunPod proxy URL must answer
 # 401 for POST /v1/chat/completions without a key, and 200 with it.
 ```
@@ -69,7 +69,7 @@ curl -s http://127.0.0.1:8001/ready          # {"status":"ready", ...}
 4. **Graceful shutdown (AC-2.8)** — run exactly this and report what you saw:
    ```bash
    ADMIN=<admin-key>
-   curl -Ns http://127.0.0.1:8001/v1/chat/completions \
+   curl -Ns http://127.0.0.1:8002/v1/chat/completions \
      -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
      -d '{"model":"qwen2.5-7b-instruct","messages":[{"role":"user","content":"Write a long story"}],"max_tokens":256,"stream":true}' &
    sleep 2; kill -TERM $(cat /workspace/gateway.pid); sleep 3
@@ -78,7 +78,7 @@ curl -s http://127.0.0.1:8001/ready          # {"status":"ready", ...}
    set -a; . /workspace/gateway.env; set +a
    nohup /workspace/gateway-venv/bin/gateway >> /workspace/gateway.log 2>&1 &
    echo $! > /workspace/gateway.pid
-   curl -s http://127.0.0.1:8001/health      # must be 200 again
+   curl -s http://127.0.0.1:8002/health      # must be 200 again
    ```
 5. The external proxy-URL 401/200 result and the proxy URL host (no token in it)
 6. Pod cost shown by RunPod + session duration
