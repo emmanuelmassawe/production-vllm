@@ -124,7 +124,6 @@ with gr.Blocks(title="Qwen 7B AWQ — Demo") as demo:
     )
     chatbot = gr.ChatInterface(
         fn=chat,
-        type="messages",
         additional_inputs=[
             gr.Slider(32, 512, value=128, step=32,
                       label="Max tokens (jibu)"),
