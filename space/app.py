@@ -19,6 +19,19 @@ import os
 import gradio as gr
 import httpx
 
+# ZeroGPU hardware requires at least one @spaces.GPU function at startup.
+# This app needs NO GPU inside the Space (inference runs on RunPod
+# Serverless), so this stub satisfies the check and is never called.
+# On CPU-basic hardware the spaces package is a no-op passthrough.
+try:
+    import spaces  # noqa: F401  (preinstalled on HF Spaces)
+
+    @spaces.GPU(duration=10)
+    def _zerogpu_startup_stub() -> None:
+        return None
+except ImportError:
+    pass
+
 ENDPOINT_ID = os.environ.get("RUNPOD_ENDPOINT_ID", "").strip()
 RUNPOD_API_KEY = os.environ.get("RUNPOD_API_KEY", "").strip()
 MODEL_NAME = os.environ.get("DEMO_MODEL_NAME", "Qwen/Qwen2.5-7B-Instruct-AWQ")
