@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Phase 6 security & reliability drills - run ON the pod against the live stack.
 
-Produces JSON evidence at /workspace/results/phase6-drills.json. Every probe
+Produces JSON evidence at /workspace/results/phase6-drills-<tag>.json (default
+tag: UTC timestamp, so re-runs never overwrite earlier evidence). Every probe
 records the observed behavior; nothing is assumed. Designed for the Phase 3
 runbook layout (gateway :8002, vLLM :8000, venvs in /root).
 
@@ -15,6 +16,12 @@ Drills:
 Upstream-down drill KILLS the vLLM process. Restore afterwards with
 `bash /workspace/bootstrap.sh` (warm, ~2-3 min). The script refuses to run
 the destructive drill unless --allow-destructive is passed.
+
+Key-revocation mechanics (verified 2026-12-31): `gateway-keys create` prints
+the secret plus an `id=<key_id>` metadata line; `gateway-keys revoke <key_id>`
+takes that id. The list output only shows a 12-char prefix (KEY_PREFIX_LEN),
+so the id must be captured at mint time - matching on longer strings fails
+silently (the original drill bug).
 """
 
 from __future__ import annotations
@@ -31,7 +38,6 @@ from pathlib import Path
 import httpx
 
 GATEWAY_VENV = "/root/gateway-venv/bin"
-RESULTS = Path("/workspace/results/phase6-drills.json")
 
 
 def headers(key: str | None) -> dict:
@@ -52,34 +58,35 @@ def chat_body(model="qwen2.5-7b-instruct", prompt="Say OK.", max_tokens=8,
     }
 
 
-def mint_key(name: str, rpm: int | None = None) -> str | None:
+def mint_key(name: str, rpm: int | None = None) -> tuple[str | None, str | None]:
+    """Create a key; return (secret, key_id) parsed from the CLI output."""
     cmd = [f"{GATEWAY_VENV}/gateway-keys", "create", "--name", name]
     if rpm:
         cmd += ["--rpm", str(rpm)]
     try:
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        secret = None
+        key_id = None
         for line in out.stdout.splitlines():
+            line = line.strip()
             if line.startswith("vllm_live_"):
-                return line.strip()
+                secret = line
+            elif line.startswith("id="):
+                key_id = line.split()[0][len("id="):]
+        return secret, key_id
     except (OSError, subprocess.SubprocessError):
-        pass
-    return None
+        return None, None
 
 
-def revoke_key(prefix_hint: str) -> bool:
-    """Revoke by key id via `gateway-keys list` + `gateway-keys revoke <id>`."""
+def revoke_key_by_id(key_id: str) -> bool:
     try:
-        out = subprocess.run([f"{GATEWAY_VENV}/gateway-keys", "list"],
-                             capture_output=True, text=True, timeout=30)
-        for line in out.stdout.splitlines():
-            if prefix_hint in line:
-                key_id = line.split()[0]
-                subprocess.run([f"{GATEWAY_VENV}/gateway-keys", "revoke", key_id],
-                               capture_output=True, text=True, timeout=30)
-                return True
+        out = subprocess.run(
+            [f"{GATEWAY_VENV}/gateway-keys", "revoke", key_id],
+            capture_output=True, text=True, timeout=30,
+        )
+        return out.returncode == 0
     except (OSError, subprocess.SubprocessError):
-        pass
-    return False
+        return False
 
 
 def record(name: str, **fields) -> dict:
@@ -103,24 +110,27 @@ def security_drills(client: httpx.Client, base: str) -> list[dict]:
     out.append(record("auth_bad_key", expect=401, status=r.status_code,
                       pass_=r.status_code == 401, body=r.text[:120]))
 
-    key = mint_key("phase6-revoke-me")
-    if key and revoke_key(key[:16]):
+    key, key_id = mint_key("phase6-revoke-me")
+    if key and key_id and revoke_key_by_id(key_id):
         r = client.post(f"{base}/v1/chat/completions",
                         headers=headers(key), json=chat_body())
-        out.append(record("revoked_key_rejected", expect=401,
+        out.append(record("revoked_key_rejected", expect=401, key_id=key_id,
                           status=r.status_code, pass_=r.status_code == 401,
                           body=r.text[:120]))
     else:
         out.append(record("revoked_key_rejected", pass_=False,
-                          error="could not mint/revoke a key via CLI"))
+                          error="could not mint/revoke a key via CLI",
+                          got_key=bool(key), got_id=bool(key_id)))
 
     big = "word " * 40_000  # 40k chars > 30k limit, ~10k est tokens > 8k
-    r = client.post(f"{base}/v1/chat/completions", headers=headers(os.environ["DRILL_KEY"]),
+    r = client.post(f"{base}/v1/chat/completions",
+                    headers=headers(os.environ["DRILL_KEY"]),
                     json=chat_body(prompt=big))
     out.append(record("oversized_prompt_rejected", expect=400, status=r.status_code,
                       pass_=r.status_code == 400, body=r.text[:160]))
 
-    r = client.post(f"{base}/v1/chat/completions", headers=headers(os.environ["DRILL_KEY"]),
+    r = client.post(f"{base}/v1/chat/completions",
+                    headers=headers(os.environ["DRILL_KEY"]),
                     json=chat_body(model="gpt-4"))
     out.append(record("disallowed_model_rejected", expect=400, status=r.status_code,
                       pass_=r.status_code == 400, body=r.text[:120]))
@@ -138,7 +148,7 @@ def reliability_drills(client: httpx.Client, base: str,
     out = []
     print("== reliability drills ==")
 
-    probe = mint_key("phase6-probe-rpm2", rpm=2)
+    probe, _ = mint_key("phase6-probe-rpm2", rpm=2)
     codes = []
     if probe:
         for _ in range(6):
@@ -166,6 +176,7 @@ def reliability_drills(client: httpx.Client, base: str,
                           body=r.text[:160]))
         h = client.get(f"{base}/health")
         out.append(record("health_during_outage", status=h.status_code,
+                          note="/health is gateway liveness; /ready checks upstream",
                           body=h.text[:160]))
     else:
         out.append(record("upstream_down_5xx", skipped=True,
@@ -197,20 +208,25 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://127.0.0.1:8002")
     ap.add_argument("--allow-destructive", action="store_true")
+    ap.add_argument("--tag", default=None,
+                    help="evidence filename tag (default: UTC timestamp)")
     args = ap.parse_args()
 
     key = os.environ.get("DRILL_KEY", "")
     if not key:
         # self-contained: mint our own admin key (like the Phase 5 pattern)
-        key = mint_key("phase6-drill-admin")
+        key, _ = mint_key("phase6-drill-admin")
         if not key:
             print("ERROR: could not mint a drill key via gateway-keys",
                   file=sys.stderr)
             return 2
     os.environ["DRILL_KEY"] = key
 
+    tag = args.tag or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    results = Path(f"/workspace/results/phase6-drills-{tag}.json")
+
     print(f"== Phase 6 drills | base={args.base} | "
-          f"destructive={args.allow_destructive} ==")
+          f"destructive={args.allow_destructive} | tag={tag} ==")
     client = httpx.Client(trust_env=False,
                           timeout=httpx.Timeout(connect=5.0, read=60.0,
                                                 write=10.0, pool=10.0))
@@ -233,9 +249,9 @@ def main() -> int:
                                        if "pass_" not in r or r["pass_"] is None),
         },
     }
-    RESULTS.parent.mkdir(parents=True, exist_ok=True)
-    RESULTS.write_text(json.dumps(report, indent=2))
-    print(f"saved -> {RESULTS}")
+    results.parent.mkdir(parents=True, exist_ok=True)
+    results.write_text(json.dumps(report, indent=2))
+    print(f"saved -> {results}")
     print(f"summary: {json.dumps(report['summary'])}")
     if failed:
         print(f"FAILED drills: {[r['name'] for r in failed]}")
