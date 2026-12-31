@@ -99,8 +99,14 @@ echo "== 4/8 Installing vllm==0.36.0 (skipped when warm) =="
 if [ "$VLLM_WARM" -eq 1 ]; then
   echo "skipped - warm vLLM already provides the server"
 else
-  # No -q: this is the longest step (~2-5 min on local disk); show progress.
-  "$VLLM_VENV/bin/pip" install --no-cache-dir "vllm==0.36.0"
+  # No -q: this is the longest step; show progress.
+  # uv (from PyPI) is a Rust installer with parallel downloads and fast
+  # extraction: on low-vCPU pods it cuts the vLLM install from 15+ minutes
+  # (pip, single-threaded unzip of multi-GB wheels) to a few minutes.
+  # Fall back to plain pip if uv cannot be installed or fails.
+  "$VLLM_VENV/bin/pip" install --no-cache-dir uv >/dev/null 2>&1 \
+    && "$VLLM_VENV/bin/uv" pip install --python "$VLLM_VENV/bin/python" "vllm==0.36.0" \
+    || "$VLLM_VENV/bin/pip" install --no-cache-dir "vllm==0.36.0"
   "$VLLM_VENV/bin/python" -c "import vllm; print('vllm', vllm.__version__)"
 fi
 
