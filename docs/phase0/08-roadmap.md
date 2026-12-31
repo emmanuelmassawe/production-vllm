@@ -103,6 +103,13 @@ GPU infrastructure and require explicit approval.
   infrastructure; label clearly as a demo.
 - **GATE:** demo link + explicit separation statement.
 
+> **DONE (2026-12-31).** Link: https://emmanuelelo-qwen-awq-demo.hf.space
+> (user-confirmed working). Architecture per user approval: CPU-tier Space →
+> RunPod Serverless (scale-to-zero) instead of ZeroGPU — no in-Space GPU,
+> no visitor quota; cold start ~78 s / warm ~0.6 s measured; demo-scoped
+> API key limited to the demo endpoint; isolation statement in
+> `docs/phase7/README.md`.
+
 ## Phase 8 — Production Readiness Review
 
 - Final report with PASS / FAIL / BLOCKED / NOT TESTED classification for every
