@@ -1,6 +1,6 @@
 # Phase 5 — Performance Engineering
 
-**Status: approved by user (2026-12-31, "endelea na phase 5"). Suite authored and CPU-validated; real pod session (A5000, warm volume) pending — no spend before the operator opens the pod.**
+**Status: VALIDATED (2026-12-31, RTX A5000, adopted config). Suite + baseline + 2 experiments measured; gmem094 adopted into the bootstrap default. Session cost PENDING operator report — token totals recorded, formula ready in `benchmarks/results/phase5-report.md`.**
 
 ## Scope (per `docs/phase0/08-roadmap.md` Phase 5)
 

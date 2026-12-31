@@ -96,4 +96,13 @@ Platform" (anonymous Viewer). Live `vllm:*` names captured
 (fix trail: PRs #14–#22, RUNBOOK §8).
 **Cost: $0.51** of the approved $10 cap (incl. the V100 and RTX 4000 Ada
 probe sessions that could not run AWQ / stalled on network-volume I/O).
-**Next: Phase 5 (performance engineering), pending approval.**
+
+**Phase 5: PERFORMANCE ENGINEERING COMPLETE (2026-12-31, same pod).**
+Benchmark suite (`benchmarks/run_suite.py`): concurrency ramp 1→16 across
+5 scenarios, 0 errors in the adopted-config runs. Saturation ≈ 850 est tok/s
+(693 exact); TPOT 7.8–8.5 ms stable. Experiments: `seqs16` REJECTED
+(compute-bound — TTFT regressed); `gmem094` ADOPTED (long-prompt s4 p95
+1647→800 ms, −51.4%; aggregate +70.5%) → production flags now
+`gmem 0.94 / mns 8 / prefix-caching` (bootstrap default updated). Report:
+`benchmarks/results/phase5-report.md` (session cost pending operator).
+**Next: Phase 6 (security & reliability validation).**
