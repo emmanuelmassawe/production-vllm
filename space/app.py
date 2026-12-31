@@ -84,6 +84,8 @@ def _call_serverless(messages: list[dict], max_tokens: int,
             )
         return None, f"❌ status={status}"
     out = body.get("output") or {}
+    if isinstance(out, list):  # vLLM serverless template: array of OpenAI responses
+        out = out[0] if out else {}
     if out.get("error"):
         return None, f"❌ Worker error: `{str(out['error'])[:200]}`"
     try:
