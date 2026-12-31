@@ -70,6 +70,8 @@ nohup "$GRAF_DIR/bin/grafana" server \
   cfg:default.paths.logs=/workspace/grafana-data/logs \
   cfg:default.paths.plugins=/workspace/grafana-data/plugins \
   "cfg:default.paths.provisioning=$WORKDIR/monitoring/grafana/provisioning" \
+  cfg:default.auth.anonymous.enabled=true \
+  "cfg:default.auth.anonymous.org_role=Viewer" \
   > /workspace/grafana.log 2>&1 &
 echo $! > /workspace/grafana.pid
 echo "grafana pid $(cat /workspace/grafana.pid); log: /workspace/grafana.log"
