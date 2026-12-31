@@ -6,6 +6,19 @@ on:
   pull_request:
 
 jobs:
+  security-scan:
+    name: Security (secret scan with history)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Secret scan (tracked files + full history)
+        run: python tools/secret_scan.py --history
+
   gateway:
     name: Gateway (lint, types, tests, audit)
     runs-on: ubuntu-latest

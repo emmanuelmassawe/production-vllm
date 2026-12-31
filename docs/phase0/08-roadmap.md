@@ -74,6 +74,14 @@ GPU infrastructure and require explicit approval.
 - Cost per request / per 1k output tokens from real runs.
 - **GATE:** benchmark report with reproducible commands and metadata.
 
+> **DONE (2026-12-31).** Report: `benchmarks/results/phase5-report.md`
+> (suite: `benchmarks/run_suite.py`; commands: `docs/phase5/README.md`).
+> Baseline + 2 experiments measured on the A5000: seqs16 REJECTED
+> (compute-bound), gmem094 ADOPTED (s4 long-prompt p95 −51.4%, aggregate
+> +70.5%) → bootstrap default updated. All section-5 ACs PASS. Cost per
+> 1k tokens: PENDING operator-reported session spend (token totals recorded;
+> formula ready in the report).
+
 ## Phase 6 — Security & Reliability Validation
 
 - Execute the security test plan; run failure scenarios (upstream down, timeout,
