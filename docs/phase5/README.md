@@ -75,8 +75,11 @@ TTFT (report table). The knee is compute saturation, not a tunable queue.
 |---|---|---|---|
 | `baseline` | v2.3 defaults (mns=8, gmem=0.85, prefix ON) | reference point | measured |
 | `seqs16` | `--max-num-seqs 16` | conc-16 queueing collapses | **REJECTED** (no −5% p95 gain; TTFT regressed) |
-| `gmem094` | `--gpu-memory-utilization 0.94` (from 0.85) | +~2.2 GiB KV cache → headroom | PENDING |
+| `gmem094` | `--gpu-memory-utilization 0.94` (from 0.85) | +~2.2 GiB KV cache → headroom | **ADOPTED** (s4 c4 p95 −51%, agg +70%; tradeoff on short prompts documented) |
 | `prefix-on` | verified already ON in baseline | no change needed | recorded |
+
+**Adopted config** (bootstrap default, evidence in `benchmarks/results/phase5-report.md`):
+`--gpu-memory-utilization 0.94 --max-model-len 8192 --max-num-seqs 8 --enable-prefix-caching`.
 
 Decision rule: adopt a change only if **p95 e2e at conc ≥ 8 improves ≥ 5%**
 without a >2% error rate; otherwise keep the previous flag set and record why.

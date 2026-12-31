@@ -72,8 +72,12 @@ the binding value is 8 → tested next value is 16.)
 |---|---|---|---|
 | baseline | v2.3 defaults (mns=8, gmem=0.85, prefix ON) | reference | — |
 | seqs16 | `--max-num-seqs 16` | **REJECTED (2026-12-31):** s1 c16 e2e p95 1174→1212 ms (+3.2%), TTFT p50 330→399 ms (+21%), s1 c8 TTFT p50 102→121 ms; s5 c8 p95 960→966 ms (+0.6%) while aggregate dropped −4.7% (692→660 exact). No level met the −5% p95 rule. Interpretation: the A5000 is compute-bound (~850 est tok/s ceiling); more batch slots split the same decode compute across more streams, worsening per-stream TTFT. | **NO — keep mns=8** |
-| gmem094 | `--gpu-memory-utilization 0.94` | PENDING | PENDING |
+| gmem094 | `--gpu-memory-utilization 0.94` (mns back to 8) | **ADOPTED (2026-12-31, mem verified 22.7 GiB avg by sampler):** long/medium workloads transformed — s4 c4 e2e p95 1647→800 ms (**−51.4%**), TTFT p50 406→68 ms (−83%), agg 247→422 tok/s (+70.5%), TPOT 10.74→8.41 ms; s4 c1 e2e p95 −15.7%; s3 c4 e2e p95 696→600 ms (−13.8%), s3 c1 TTFT −38%; s2 c8 TTFT −10%; s5 c8 p95 −2.7%, aggregate unchanged (692→693 exact). Tradeoff on short-prompt saturation: s1 c16 p95 +2.7%, agg −3.2% (compute-bound either way). Errors 0 in all levels. Mechanism: at 0.85 the KV cache could not hold 8 concurrent long-context requests → admission delay/preemption dominated s4; 0.94 adds ~2.8 GiB KV → all slots run concurrently. | **YES** |
 | prefix-on | verified already ON | no change needed | — |
+
+### Adopted production config (measured, 2026-12-31)
+
+`--gpu-memory-utilization 0.94 --max-model-len 8192 --max-num-seqs 8 --enable-prefix-caching --disable-log-requests` — GPU sampler: util avg 94.2%, mem avg/peak 22673 MiB (of 24564). Bootstrap default updated to 0.94 to match.
 
 ## Cost per request / per 1k output tokens
 

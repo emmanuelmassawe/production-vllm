@@ -63,11 +63,11 @@ executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
 |---|---|---|---|
 | AC-5.1 | TTFT measured | Phase 1 report §7 (single run) | **PASS** (concurrency 1) |
 | AC-5.2 | TPOT measured | Phase 1 report §7 (single run) | **PASS** (concurrency 1) |
-| AC-5.3 | P50/P95/P99 measured | benchmark result | NOT TESTED (needs ramp) |
-| AC-5.4 | Throughput measured at concurrency ramp | benchmark result | NOT TESTED |
-| AC-5.5 | Output/total tokens per second measured | Phase 1 report §7 | **PASS** (single run) |
-| AC-5.6 | GPU utilization/memory measured | Phase 1 report §7 | **PASS** (nvidia-smi, single run) |
-| AC-5.7 | Error rate measured under load | benchmark result | NOT TESTED |
+| AC-5.3 | P50/P95/P99 measured | benchmark result | **PASS** (2026-12-31 A5000 suite: e2e percentiles per scenario × concurrency 1–16, `benchmarks/results/phase5-report.md`) |
+| AC-5.4 | Throughput measured at concurrency ramp | benchmark result | **PASS** (ramp 1→16: aggregate saturates ~850 est tok/s / 693 exact; ramp table in phase5 report) |
+| AC-5.5 | Output/total tokens per second measured | Phase 1 report §7 | **PASS** (single run + exact per-req tok/s in suite s5) |
+| AC-5.6 | GPU utilization/memory measured | Phase 1 report §7 | **PASS** (sampler: util avg 94–96%, mem per config; per-run in phase5 report) |
+| AC-5.7 | Error rate measured under load | benchmark result | **PASS** (0 errors across 3 full suite runs; per-level `errors_by_kind`; rate-limiter 429 behavior documented and keyed around, not an error condition) |
 | AC-5.8 | Results reproducible (recorded command/metadata) | scripts + result files | **PARTIAL** (one recorded run) |
 | AC-5.9 | Configuration comparison backed by measurements | two+ runs | NOT TESTED |
 
