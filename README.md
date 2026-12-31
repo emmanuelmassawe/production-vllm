@@ -2,94 +2,79 @@
 
 A production-oriented LLM inference and serving platform: a secure FastAPI
 gateway in front of a pinned [vLLM](https://github.com/vllm-project/vllm)
-OpenAI-compatible inference engine, with GPU-aware configuration, API-key
-authentication, rate limiting, streaming, observability, and reproducible
-benchmarking.
+OpenAI-compatible inference engine, with API-key authentication, rate
+limiting, streaming, observability, and reproducible benchmarking.
 
-> **Status: Phase 0 — architecture proposal. No GPU validation has been performed
-> yet.** See [`docs/phase0/`](docs/phase0/README.md) for requirements,
-> architecture, technology decisions, threat model, risk assessment, cost
-> estimate, roadmap, and acceptance criteria. Read [`AGENTS.md`](AGENTS.md)
-> before making changes.
+> **Status: Phases 0–7 COMPLETE with real-GPU evidence (2026-12-31).**
+> Phase 8 production-readiness review: [`docs/phase8/README.md`](docs/phase8/README.md)
+> (operator sign-off pending). Read [`AGENTS.md`](AGENTS.md) before making changes.
 
-## Why this exists
+## Live demo
 
-Teams need to serve LLM inference to internal applications without exposing the
-inference engine directly. The business problem is **controlled, measurable,
-secure access to LLM capacity**: authenticated API keys, enforced limits,
-streaming, and evidence-based performance and cost data.
+**https://emmanuelelo-qwen-awq-demo.hf.space** — public **DEMO** (labeled,
+isolated from production): Hugging Face CPU Space → RunPod Serverless
+(vLLM worker, scale-to-zero). Cold start ~78 s, warm ~0.6 s.
 
-## Intended architecture (proposal)
+## Validated architecture
 
 ```
-clients ──HTTPS──► FastAPI gateway ──internal HTTP──► vLLM OpenAI server ──► GPU
-                     │ auth, validate,          │ continuous batching,
-                     │ rate limit, metrics,     │ PagedAttention, KV cache
-                     │ streaming, logging      │
-                     ▼
-              Prometheus ◄── gateway /metrics, vLLM /metrics, DCGM exporter
-                     ▼
-                  Grafana
+clients ──HTTPS(edge)──► FastAPI gateway (:8002) ──internal HTTP──► vLLM 0.36.0 ──► GPU
+            auth (hashed keys), per-key RPM/TPM limits,                    AWQ INT4,
+            model allowlist, validation, streaming,                        PagedAttention,
+            JSON logs, /metrics                                            KV cache
+                  │
+            Prometheus ◄── gateway + vLLM /metrics ── Grafana dashboards + 9 alerts
 ```
 
-## Capabilities (target)
+Measured on RTX A5000 24 GB (Phases 3/5): smoke 9/9 ×3 sessions, proxy-hop
+overhead 5.4–7.7 ms median, TTFT 34–59 ms @ conc 1, aggregate ceiling
+~850 tok/s (TPOT 7.8–8.5 ms stable), 0 errors across 528 benchmark
+requests; adopted config `gmem 0.94 / max-num-seqs 8 / prefix caching`
+(experiment-driven, `docs/phase5/README.md`).
 
-- OpenAI-compatible `POST /v1/chat/completions` and `POST /v1/completions`
-  (streaming and non-streaming).
-- API-key authentication with hashed key storage, per-key rate limits, request
-  IDs, and usage tracking.
-- Input constraints: body size, prompt length, output token limits, model
-  allowlist, concurrency limits, timeouts.
-- Health (`/health`), readiness (`/ready`), and Prometheus metrics (`/metrics`).
-- Structured logging and a Grafana dashboard fed by real metrics.
-- Reproducible benchmark suite (TTFT, TPOT, P50/P95/P99, throughput, GPU).
-- Docker Compose single-node deployment (gateway + vLLM + monitoring), with a
-  RunPod deployment path and a separate public demo path.
-
-## Technology stack (proposed, pinned)
-
-| Layer | Choice |
-|---|---|
-| Inference | vLLM `0.36.0` (OpenAI server, continuous batching, PagedAttention) |
-| Gateway | Python 3.11+, FastAPI, Pydantic v2, httpx, `prometheus-client` |
-| Auth | Salted SHA-256 hashed API keys, constant-time comparison |
-| Packaging | Docker (non-root, pinned base images), Docker Compose |
-| Observability | Prometheus, Grafana, DCGM exporter, structured JSON logs |
-| Testing | pytest, HTTPX/respx, Locust, custom benchmark harness |
-| CI | GitHub Actions (lint, format, types, unit, integration, security, build) |
-
-## Repository layout (proposed)
-
-```
-apps/gateway/          FastAPI gateway service (src, tests, Dockerfile)
-infrastructure/docker/ vLLM + gateway images, compose
-infrastructure/runpod/ RunPod deployment assets
-monitoring/            Prometheus + Grafana provisioning and dashboards
-benchmarks/            scripts, datasets, results
-evaluations/           model evaluation framework
-tests/                 integration, security, load tests
-docs/                  architecture, security, operations, benchmarks, ADRs
-scripts/               operational helper scripts
-.github/workflows/     CI
-```
-
-## Local development (planned)
-
-CPU-only development is supported for gateway logic against a **fake vLLM
-upstream**. Real inference requires an NVIDIA GPU (Phase 1 validation on Colab,
-production target RunPod).
+## Quickstart (RunPod pod, validated path)
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -e apps/gateway
-pytest apps/gateway/tests
+curl -fsSL -o /workspace/bootstrap.sh \
+  https://raw.githubusercontent.com/emmanuelmassawe/production-vllm/main/scripts/runpod/bootstrap_native.sh
+bash /workspace/bootstrap.sh          # smoke 9/9 + keys printed once
+curl -fsSL -o /workspace/start_monitoring.sh \
+  https://raw.githubusercontent.com/emmanuelmassawe/production-vllm/main/scripts/runpod/start_monitoring.sh
+bash /workspace/start_monitoring.sh   # Prometheus + Grafana live validation
 ```
 
-## Deployment
+Full guide: [`docs/deployment.md`](docs/deployment.md) (pod-native,
+serverless demo, Docker compose status).
 
-See `docs/phase0/08-roadmap.md`. **Deployment and paid GPU usage require explicit
-user approval** and are gated behind validation phases.
+## Repository map
 
-## License
+| Path | Content |
+|---|---|
+| `apps/gateway/` | gateway source + 38 tests (auth, rate limit, validation, metrics contract) |
+| `scripts/runpod/` | bootstrap (v2.3), monitoring startup, smoke, overhead, Phase-6 drills |
+| `benchmarks/` | `run_suite.py` (Phase 5 suite) + results (Phase 1/3/5 reports) |
+| `monitoring/` | Prometheus configs + 9 alert rules + Grafana dashboards |
+| `infrastructure/` | Docker compose (CI-validated), serverless operator guide |
+| `space/` | the public-demo Space app |
+| `tools/` | fake vLLM (tests), secret scanner (CI) |
+| `docs/` | phase reports 0–8, security threat model, ADR-001..007, deployment/runbook/troubleshooting/cost/benchmarking/model-evaluation |
 
-MIT — see [LICENSE](LICENSE).
+## Documentation index
+
+- Deployment: [`docs/deployment.md`](docs/deployment.md) · Runbook:
+  [`docs/operations-runbook.md`](docs/operations-runbook.md) ·
+  Troubleshooting: [`docs/troubleshooting.md`](docs/troubleshooting.md)
+- Cost: [`docs/cost-analysis.md`](docs/cost-analysis.md) · Benchmarking:
+  [`docs/benchmarking.md`](docs/benchmarking.md) · Model evaluation:
+  [`docs/model-evaluation.md`](docs/model-evaluation.md)
+- Security: [`docs/security.md`](docs/security.md) · Decisions:
+  [`docs/adr/`](docs/adr/) · Readiness review:
+  [`docs/phase8/README.md`](docs/phase8/README.md)
+- Requirements & architecture: [`docs/phase0/`](docs/phase0/README.md)
+
+## Honesty constraints (agent.md §21)
+
+No fabricated benchmarks or screenshots; no GPU claims without GPU runs; no
+scalability/HA claims beyond measured evidence; no paid infrastructure
+without approval. Known gaps are listed openly in
+[`docs/phase8/README.md`](docs/phase8/README.md) §2.

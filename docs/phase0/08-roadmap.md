@@ -117,6 +117,12 @@ GPU infrastructure and require explicit approval.
 - Do not mark production-ready while critical items are unresolved.
 - **GATE:** user sign-off.
 
+> **REVIEW AUTHORED (2026-12-31).** Report: `docs/phase8/README.md` —
+> 35 PASS / 3 NOT TESTED (DCGM, compose-on-GPU-host, —) / 1 PENDING SIGN-OFF
+> (AC-8.3); critical unresolved items + production-launch checklist listed.
+> Section-7 docs closed in the same change (AC-7.1–7.7). Awaiting the
+> operator's explicit sign-off to close the program.
+
 ## Parallel / continuous
 
 - CI workflows from Phase 2 onward.
