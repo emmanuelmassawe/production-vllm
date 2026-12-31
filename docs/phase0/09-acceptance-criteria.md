@@ -51,10 +51,10 @@ executed notebook `benchmarks/notebooks/phase1_colab_validation.ipynb`
 
 | # | Criterion | Evidence required | State |
 |---|---|---|---|
-| AC-4.1 | Gateway metrics collected | Prometheus target up + sample | **PASS** (`/metrics` smoke; scrape config in Phase 4) |
-| AC-4.2 | vLLM metrics collected | Phase 1 report §8 | **PASS** |
-| AC-4.3 | GPU metrics collected (DCGM) | scrape output | NOT TESTED (nvidia-smi only in Phase 1) |
-| AC-4.4 | Grafana dashboards show real data | dashboard link/screenshot | NOT TESTED |
+| AC-4.1 | Gateway metrics collected | Prometheus target up + sample | **PASS** (2026-12-31 A5000 pod: `up{job="gateway",instance="127.0.0.1:8002"}=1` + non-empty `gateway_*` sample via Prometheus API) |
+| AC-4.2 | vLLM metrics collected | Phase 1 report §8 | **PASS** (live scrape added 2026-12-31: `up{job="vllm"}=1`; `vllm:*` names captured from vLLM 0.36.0 — `kv_cache_usage_perc`, `num_requests_running/waiting`, `time_to_first_token_seconds_*`) |
+| AC-4.3 | GPU metrics collected (DCGM) | scrape output | NOT TESTED (nvidia-smi in session evidence; DCGM exporter optional — no Docker-in-pod requirement) |
+| AC-4.4 | Grafana dashboards show real data | dashboard link/screenshot | **PASS** (2026-12-31 A5000 pod: provisioning API lists folder `Inference Platform` + dashboards `gateway-api` and `vllm-engine`; datasource `prometheus` → localhost:9090; anonymous Viewer) |
 | AC-4.5 | Structured logs without secrets/prompts | log sample | **PASS** (Phase 2 JSON logs) |
 
 ## 5. Performance

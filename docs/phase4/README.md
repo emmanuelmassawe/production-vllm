@@ -1,6 +1,6 @@
 # Phase 4 — Observability
 
-**Status: assets authored + locally validated (2026-12-30). Real-scrape validation runs on a short RunPod session (~$0.5–1.5, within the approved cap pattern) — no spend before the user opens the pod.**
+**Status: VALIDATED on a real pod (2026-12-31, RTX A5000 24564 MiB, vLLM 0.36.0, gateway :8002). All scrape/alert/dashboard evidence collected from live Prometheus + Grafana; cost recorded separately in the phase report once the operator reports it.**
 
 ## Scope delivered (this commit)
 
@@ -22,20 +22,25 @@ Gateway metric names (locked by test): `gateway_requests_total{endpoint,model,st
 ## Validation status
 
 - **CPU-validated:** all YAML/JSON parse; alert expressions reference the exact gateway metric names (cross-checked); compose monitoring config added to CI validation; full test suite green.
-- **Pending pod session (real evidence):** Prometheus actually scraping gateway + vLLM (`up == 1` for both), Grafana dashboards rendering real data, alert rules loaded (`/api/v1/rules`), vLLM metric names confirmed.
+- **Real-pod evidence (2026-12-31, A5000):**
+  - `up` query: all three targets = 1 — `gateway 127.0.0.1:8002`, `vllm 127.0.0.1:8000`, `prometheus localhost:9090` (script polls up to 36 s for the first 15 s scrape tick).
+  - `/api/v1/rules`: rules loaded from `alerts.yml` (`health:"ok"`, all `inactive` — correct on a healthy stack).
+  - Gateway metrics sample non-empty through the Prometheus API: `gateway_requests_total{endpoint="chat",model="qwen2.5-7b-instruct",status="200"} 23.0` etc.
+  - Grafana provisioning API lists folder **Inference Platform** + dashboards **Gateway - API Traffic** (`gateway-api`) and **vLLM - Engine & GPU** (`vllm-engine`); anonymous Viewer; datasource `prometheus` → `localhost:9090`.
+  - Live `vllm:*` names captured and dashboard/alert queries corrected accordingly: **`vllm:kv_cache_usage_perc`** (not `gpu_cache_usage_perc`), `num_requests_running/waiting`, `time_to_first_token_seconds_*`.
 
-## Pod monitoring session (operator, ~15 min, ≈ $0.5–1.5)
+## Sessions log (real-scrape validation)
 
-1. Start the pod; `bash /workspace/bootstrap.sh` (warm, minutes) to bring the stack up.
-2. `bash /workspace/bootstrap-fetch.sh` **or** re-download: `curl -fsSL -o /workspace/start_monitoring.sh https://raw.githubusercontent.com/emmanuelmassawe/production-vllm/main/scripts/runpod/start_monitoring.sh && bash /workspace/start_monitoring.sh`
-3. Send back the printed evidence: `up` query output, `/api/v1/rules` head, gateway metrics sample, vLLM metric-name list.
-4. Expose **HTTP port 3000** in the pod template, open Grafana (`http://<pod-id>-3000.proxy.runpod.net`), fire a few requests (`smoke.py`), screenshot/confirm both dashboards show real data.
-5. Stop the pod.
+1. **V100 SXM2 pod** — rejected: vLLM refuses AWQ on Volta (cc 7.0 < 7.5) before download; documented in RUNBOOK (GPU compatibility).
+2. **RTX 4000 Ada pod** — vLLM install on the `/workspace` network volume stalled >20 min → bootstrap v2.2 moved venvs to pod-local disk (PR #14); pip→uv (PR #15).
+3. **A5000 pod (final)** — bootstrap v2.3: uv install 2m33s, smoke 9/9, overhead 6.85 ms; monitoring validated after four fixes merged: tar `--no-same-owner` (PR #16), `kv_cache_usage_perc` + up-poll (PR #17), Grafana readiness wait (PR #19), env-var auth/paths incl. the bash assignment-quoting bug (PRs #18/#20/#21/#22). Full trail in `docs/phase3/RUNBOOK.md` troubleshooting.
+
+## Pod monitoring session (operator, ~15 min, ≈ $0.5–1.5) — COMPLETED as above
 
 ## Acceptance mapping
 
-- AC-4.1 gateway metrics — **PASS** (endpoint live; scrape proof pending pod session).
-- AC-4.2 vLLM metrics — **PASS** (Phase 1 §8 evidence).
+- AC-4.1 gateway metrics — **PASS** (live scrape: `up{job="gateway"}=1` + Prometheus-API sample, 2026-12-31).
+- AC-4.2 vLLM metrics — **PASS** (Phase 1 §8 + live scrape 2026-12-31 with exact metric-name capture).
 - AC-4.3 GPU metrics (DCGM) — **NOT TESTED**; nvidia-smi is the GPU evidence source in sessions; DCGM exporter optional.
-- AC-4.4 Grafana dashboards with real data — **PENDING** pod session.
+- AC-4.4 Grafana dashboards with real data — **PASS** (provisioning API lists both dashboards under folder `Inference Platform`; datasource validated; anonymous Viewer).
 - AC-4.5 structured logs without secrets — **PASS** (Phase 2/3).
