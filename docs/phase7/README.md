@@ -1,6 +1,12 @@
 # Phase 7 — Public Demo (HF Space + RunPod Serverless, isolated)
 
-**Status: approved by user (2026-12-31) with a modified architecture: the Space runs on the free CPU tier and the GPU inference is served by RunPod Serverless (scale-to-zero, per-second billing). ZeroGPU is NOT used — see the decision note below. Gate (demo link + separation statement): PENDING operator deployment; everything else in this phase is authored.**
+**Status: LIVE and user-confirmed working (2026-12-31). Gate closed: demo link + separation statement below.**
+
+- **Demo link:** https://emmanuelelo-qwen-awq-demo.hf.space
+- Space: `emmanuelelo/qwen-awq-demo` (Gradio, CPU-tier hardware created via the ZeroGPU slot — the app consumes no in-Space GPU; a guarded no-op `@spaces.GPU` stub satisfies ZeroGPU's startup check and the recommendation to switch to CPU basic is recorded)
+- Backend: RunPod Serverless endpoint `x23pb1evvkmxrg` (24 GB tier, RTX 4090/A5000 class, workers 0–1, scale-to-zero), template `runpod/worker-v1-vllm` shipping vLLM 0.35.0 with the Phase-5-adopted flags (gmem 0.94 / max-num-seqs 8 / prefix caching / max-model-len 8192)
+- Measured on the live endpoint: cold start **~78 s** (`delayTime`), warm request **~0.6 s** (`executionTime`); tokens stream live to the UI via the OpenAI-compatible SSE route; default answer budget 256 tokens (slider to 1024)
+- Key-scoping: the Space holds a demo-scoped RunPod API key limited to this single endpoint (created with "Limit to specific endpoints"); platform `vllm_live_*` keys are untouched
 
 ## Architecture
 
@@ -63,7 +69,7 @@ fallback if RunPod serverless is ever dropped.
 
 ## Gate status
 
-- Demo link: **PENDING** (operator creates endpoint + Space).
-- Separation statement: **DONE** (this page).
+- Demo link: **DONE** — https://emmanuelelo-qwen-awq-demo.hf.space (user-confirmed: streaming answers, Kiswahili/English both working).
+- Separation statement: **DONE** (this page + the DEMO label on every screen of the Space).
 - Section-7 documentation ACs (7.1–7.7: deployment/runbook/cost/benchmarking/
   model-evaluation/ADR/README): delivered in a companion PR of this phase.
