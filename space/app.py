@@ -2,7 +2,10 @@
 
 ARCHITECTURE (isolated from production - see docs/phase7/README.md):
   Visitor -> this CPU Space (free) -> RunPod Serverless endpoint
-  (vLLM 0.36.0, AWQ model, scale-to-zero) -> response
+  (vLLM 0.36.0/0.35.0, AWQ model, scale-to-zero) -> response
+
+Tokens STREAM to the UI as they are generated (OpenAI-compatible SSE route
+of the RunPod endpoint), so nothing waits for a full answer at once.
 
 Secrets are configured as Space Secrets (never committed):
   RUNPOD_ENDPOINT_ID  - the serverless endpoint id
@@ -40,7 +43,8 @@ BASE_URL = f"https://api.runpod.ai/v2/{ENDPOINT_ID}" if ENDPOINT_ID else ""
 
 SYSTEM_PROMPT = (
     "You are a concise, friendly assistant on a public demo. Answer in the "
-    "language of the user's question."
+    "language of the user's question. If you cannot finish within the token "
+    "budget, finish the current sentence and stop."
 )
 
 MISSING_SECRETS = (
@@ -50,82 +54,96 @@ MISSING_SECRETS = (
 )
 
 
-def _call_serverless(messages: list[dict], max_tokens: int,
-                     temperature: float) -> tuple[str | None, str | None]:
-    """One /runsync call. Returns (answer_text, error_text)."""
-    payload = {
-        "input": {
-            "openai_route": "/v1/chat/completions",
-            "openai_input": {
-                "model": MODEL_NAME,
-                "messages": messages,
-                "max_tokens": int(max_tokens),
-                "temperature": float(temperature),
-                "stream": False,
-            },
-        }
-    }
+def _build_messages(history, message: str) -> list[dict]:
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    for turn in history or []:
+        if isinstance(turn, dict) and turn.get("role") in ("user", "assistant"):
+            content = str(turn.get("content") or "")
+            if content:
+                messages.append({"role": turn["role"], "content": content[:8000]})
+        elif isinstance(turn, (list, tuple)) and len(turn) == 2:
+            # older gradio tuple format: (user_msg, assistant_msg)
+            if turn[0]:
+                messages.append({"role": "user", "content": str(turn[0])[:8000]})
+            if turn[1]:
+                messages.append({"role": "assistant", "content": str(turn[1])[:8000]})
+    messages.append({"role": "user", "content": message[:8000]})
+    return messages
+
+
+def _stream_openai(messages: list[dict], max_tokens: int,
+                   temperature: float):
+    """Yield the CUMULATIVE answer text as SSE tokens arrive.
+
+    Uses the endpoint's OpenAI-compatible streaming route. Yields a waiting
+    note first (cold start), then replaces it with the growing answer.
+    Raises ValueError with a readable message on transport/HTTP failures.
+    """
+    url = f"{BASE_URL}/openai/v1/chat/completions"
     headers = {
         "Authorization": f"Bearer {RUNPOD_API_KEY}",
         "Content-Type": "application/json",
     }
+    payload = {
+        "model": MODEL_NAME,
+        "messages": messages,
+        "max_tokens": int(max_tokens),
+        "temperature": float(temperature),
+        "stream": True,
+    }
+    yield "⏳ Inaandaa jibu... (kama worker alilala, cold start ni ~90 s mara moja)"
+    answer = ""
+    got_any = False
     try:
         with httpx.Client(timeout=httpx.Timeout(connect=10.0, read=170.0,
                                                 write=10.0, pool=10.0)) as client:
-            resp = client.post(f"{BASE_URL}/runsync", headers=headers,
-                               json=payload)
+            with client.stream("POST", url, headers=headers, json=payload) as resp:
+                if resp.status_code != 200:
+                    body = resp.read().decode("utf-8", "replace")[:300]
+                    raise ValueError(f"❌ HTTP {resp.status_code} kutoka RunPod:\n\n`{body}`")
+                for line in resp.iter_lines():
+                    if not line or not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        break
+                    try:
+                        obj = json.loads(data)
+                    except json.JSONDecodeError:
+                        continue
+                    choices = obj.get("choices") or []
+                    delta = (choices[0].get("delta") or {}) if choices else {}
+                    piece = delta.get("content")
+                    if piece:
+                        got_any = True
+                        answer += piece
+                        yield answer
     except httpx.TimeoutException:
-        return None, (
-            "⏱️ Request ilitumia muda mwingi. Kama ni cold start (worker haikujuu), "
-            "model inapakuliwa/loaded (~2–4 min kwa mara ya kwanza). "
-            "Jaribu tena baada ya dakika moja."
-        )
-    except httpx.HTTPError as exc:
-        return None, f"🔗 Tatizo la mtandao: `{type(exc).__name__}`"
-
-    if resp.status_code != 200:
-        return None, (
-            f"❌ HTTP {resp.status_code} kutoka RunPod.\n\n```\n{resp.text[:300]}\n```"
-        )
-    body = resp.json()
-    status = body.get("status")
-    if status not in ("COMPLETED", None):
-        # IN_QUEUE / IN_PROGRESS with an id means still running (cold start)
-        if body.get("id"):
-            return None, (
-                "⏳ Worker bado anafanya kazi (cold start?). Jaribu tena kwa sekunde ~30."
+        if got_any:
+            yield answer + "\n\n⚠️ Mkondo umekatika (mtandao) — jibu lilikwisha hapo."
+        else:
+            raise ValueError(
+                "⏱️ Muda umepita bila jibu (cold start ndefu?). Subiri dakika 1 na uulize tena."
             )
-        return None, f"❌ status={status}"
-    out = body.get("output") or {}
-    if isinstance(out, list):  # vLLM serverless template: array of OpenAI responses
-        out = out[0] if out else {}
-    if out.get("error"):
-        return None, f"❌ Worker error: `{str(out['error'])[:200]}`"
-    try:
-        choice = out["choices"][0]
-        return choice["message"]["content"], None
-    except (KeyError, IndexError, TypeError):
-        return None, (
-            "❌ Response shape isiatarajiwa (worker template tofauti?).\n\n"
-            f"```\n{json.dumps(body)[:300]}\n```"
+    except httpx.HTTPError as exc:
+        raise ValueError(f"🔗 Tatizo la mtandao: `{type(exc).__name__}`")
+    if not got_any:
+        raise ValueError(
+            "⚠️ Hakuna token zilizorudi. Kama hii inarudia kila mara, angalia "
+            "Logs za endpoint kwenye RunPod console."
         )
 
 
-def chat(message: str, history: list[dict], max_tokens: int,
-         temperature: float) -> str:
+def chat(message: str, history, max_tokens: int, temperature: float):
+    """Gradio generator: yields progressive answer text."""
     if not ENDPOINT_ID or not RUNPOD_API_KEY:
-        return MISSING_SECRETS
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    for turn in history:
-        if isinstance(turn, dict) and turn.get("role") in ("user", "assistant"):
-            messages.append({"role": turn["role"],
-                             "content": str(turn.get("content", ""))[:8000]})
-    messages.append({"role": "user", "content": message[:8000]})
-
-    answer, error = _call_serverless(messages, max_tokens, temperature)
-    if error:
-        return error
-    return answer or "(empty response)"
+        yield MISSING_SECRETS
+        return
+    messages = _build_messages(history, message)
+    try:
+        yield from _stream_openai(messages, max_tokens, temperature)
+    except ValueError as err:
+        yield str(err)
 
 
 with gr.Blocks(title="Qwen 7B AWQ — Demo") as demo:
@@ -133,13 +151,14 @@ with gr.Blocks(title="Qwen 7B AWQ — Demo") as demo:
         "## 🤖 Qwen2.5-7B-Instruct-AWQ — **DEMO**\n"
         "Public demo UI. Compute ni **RunPod Serverless** (scale-to-zero); "
         "Space hii ni CPU bure na **haiunganishi** production stack. "
-        "Jibu linaweza kuchukua sekunde chache — au dakika 1–2 kwenye cold start."
+        "Token zinatiririka live. Jibu la kwanza baada ya muda wa utulivu "
+        "linaweza kuchukua ~90 s (cold start); mabp ni sekunde chache."
     )
     chatbot = gr.ChatInterface(
         fn=chat,
         additional_inputs=[
-            gr.Slider(32, 512, value=128, step=32,
-                      label="Max tokens (jibu)"),
+            gr.Slider(64, 1024, value=256, step=64,
+                      label="Max tokens (jibu) — ongeza kama jibu linakatika"),
             gr.Slider(0.0, 1.0, value=0.3, step=0.1, label="Temperature"),
         ],
         examples=[["Eleza kwa ufupi: inference ya LLM inafanyaje kazi?"],
