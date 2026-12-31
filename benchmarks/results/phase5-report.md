@@ -1,52 +1,87 @@
 # Phase 5 Report — Performance Engineering (A5000)
 
-> **STATUS: PENDING POD SESSION.** Every value below is filled ONLY from the
-> JSON files produced by `benchmarks/run_suite.py` on the pod. No number in
-> this report may be written by hand from memory or estimated on paper.
+> Values below are transcribed from the operator-run suite output
+> (`benchmarks/run_suite.py`, JSON on the pod at
+> `/workspace/results/phase5-bench-*.json`). No number is hand-invented.
 
-## Run metadata (fill per session)
+## Run metadata
 
 | Field | Value |
 |---|---|
-| Date | PENDING |
-| GPU | PENDING (expect RTX A5000 24564 MiB) |
-| Driver / CUDA | PENDING (from `nvidia-smi` header) |
+| Date | 2026-12-31, 13:11 UTC |
+| GPU | RTX A5000 24564 MiB (single) |
+| Driver / CUDA | 595.112.07 / CUDA 13.2 |
 | vLLM version | 0.36.0 (pinned) |
-| vLLM flags | PENDING (bootstrap defaults for `baseline`; deltas per tag) |
-| Gateway | :8002 (production path) |
-| Suite commit | PENDING |
+| vLLM flags (baseline) | `--gpu-memory-utilization 0.85 --max-model-len 8192 --max-num-seqs 8 --enable-prefix-caching --disable-log-requests` |
+| Gateway | :8002 (production path), per-key rate limits for bench key: rpm=1200, tpm=500000 |
+| Suite | main `99b9448` (PR #27: errors_by_kind + records file) |
+| Model | Qwen2.5-7B-Instruct-AWQ (INT4, D1/D4) |
 | Cost | PENDING (operator-reported) |
 
-## Baseline results (`phase5-bench-baseline.json`)
+## Baseline (`phase5-bench-baseline.json`, tag `baseline`)
 
-PENDING — table auto-shaped from JSON:
+All levels: **errors = 0** (`errors_by_kind` empty). Tokens in stream
+scenarios are estimates (SSE chunks ≈ tokens); s5 is exact (usage).
 
-| Scenario | Conc | n | err% | TTFT p50/p95 (ms) | e2e p50/p95/p99 (ms) | TPOT med (ms, est) | agg tok/s | per-req tok/s |
-|---|---|---|---|---|---|---|---|---|
+| Scenario | Conc | agg tok/s | TTFT p50/p95 (ms) | e2e p50/p95/p99 (ms) | TPOT med (ms) | per-req tok/s |
+|---|---|---|---|---|---|---|
+| s1 short/64t | 1 | 120.9 | 34.5 / 46.1 | 527 / 540 / 547 | 7.82 | — |
+| s1 short/64t | 4 | 444.6 | 51.3 / 70.9 | 553 / 585 / 586 | 8.08 | — |
+| s1 short/64t | 8 | 804.4 | 101.6 / 134.3 | 624 / 640 / 642 | 8.24 | — |
+| s1 short/64t | 16 | 856.3 | 329.9 / 669.3 | 874 / 1174 / 1180 | 8.46 | — |
+| s2 short/256t | 1 | 120.9 | 35.7 / 40.5 | 658 / 877 / 879 | 7.94 | — |
+| s2 short/256t | 4 | 407.2 | 44.9 / 74.5 | 762 / 902 / 907 | 8.14 | — |
+| s2 short/256t | 8 | 674.5 | 106.3 / 141.1 | 743 / 1007 / 1020 | 8.45 | — |
+| s3 medium/64t | 1 | 112.3 | 58.5 / 66.2 | 520 / 558 / 563 | 8.06 | — |
+| s3 medium/64t | 4 | 375.0 | 92.9 / 162.6 | 650 / 696 / 701 | 8.67 | — |
+| s4 long/256t | 1 | 99.9 | 175.2 / 183.9 | 858 / 893 / 897 | 8.01 | — |
+| s4 long/256t | 4 | 247.2 | 406.4 / 593.1 | 1278 / 1647 / 1772 | 10.76 | — |
+| s5 exact/128t | 1 | 121.6 | — | 620 / 854 / 877 | — | 121.3 |
+| s5 exact/128t | 4 | 465.6 | — | 797 / 867 / 893 | — | 118.3 |
+| s5 exact/128t | 8 | 692.4 | — | 900 / 960 / 962 | — | 107.7 |
+
+GPU sampler: util avg **96.2%**, peak 100%; mem avg 19839 MiB, peak
+20109 MiB of 24564.
+
+## Observations (from the measured data only)
+
+1. **Decode engine saturates ≈ 850 est tok/s (s1) / 692 exact tok/s (s5).**
+   Aggregate throughput flattens between conc 8 and 16 (+6% only) while GPU
+   util is already ~96% — compute-bound, not KV-bound.
+2. **The conc-16 knee is `--max-num-seqs 8`.** With only 8 batch slots, 8 of
+   the 16 concurrent requests wait: TTFT p50 jumps 102→330 ms and e2e p95
+   640→1174 ms, while aggregate barely moves. First experiment: raise to 16.
+3. **TPOT is rock-stable ≈ 7.8–8.5 ms** across the ramp (per-stream decode
+   rate ≈ 120 tok/s); rises to 10.8 ms only for long prompts at conc 4
+   (prefill pressure), matching TTFT growth in s4 (175→406 ms).
+4. **Long prompts pay at the front door:** s4 TTFT p50 is 175 ms at conc 1
+   (prefill of ~720-word inputs) vs 34–59 ms elsewhere.
+5. **Memory headroom:** peak 20.1 of 24.6 GiB at gmem 0.85 → the 0.94
+   experiment has ~2.2 GiB of KV-cache budget to give.
+6. Prefix caching was already ON in the baseline flags → the `prefix-on`
+   experiment is a verification, not a change.
 
 ## Tuning experiments
 
+Decision rule (docs/phase5/README.md): adopt only if p95 e2e at conc ≥ 8
+improves ≥ 5% without >2% errors; otherwise keep previous flags and record
+why. (The earlier `mns128` idea is superseded: 128 >> tested concurrency;
+the binding value is 8 → tested next value is 16.)
+
 | Tag | Change | Result vs baseline | Adopted? |
 |---|---|---|---|
-| baseline | v2.3 defaults | reference | — |
-| mns128 | max-num-seqs 128 | PENDING | PENDING |
-| gmem094 | gpu-memory-utilization 0.94 | PENDING | PENDING |
-| prefix-on | prefix caching verified | PENDING | PENDING |
-
-Decision rule (README): adopt only if p95 e2e at conc ≥ 8 improves ≥ 5%
-without >2% errors; otherwise keep previous flags and record why.
-
-## GPU (sampler, avg/peak)
-
-PENDING.
+| baseline | v2.3 defaults (mns=8, gmem=0.85, prefix ON) | reference | — |
+| seqs16 | `--max-num-seqs 16` | PENDING | PENDING |
+| gmem094 | `--gpu-memory-utilization 0.94` | PENDING | PENDING |
+| prefix-on | verified already ON | no change needed | — |
 
 ## Cost per request / per 1k output tokens
 
-PENDING — from exact-token scenario s5 totals and the operator-reported
-session cost.
+PENDING — computed from exact-token s5 totals and the operator-reported
+session cost after the final session.
 
 ## Reproduction
 
-Commands per `docs/phase5/README.md` (operator session block) with each
-run's `--tag`/`--out`. Raw JSON files live in `/workspace/results/` on the
-kept volume.
+`docs/phase5/README.md` operator block, per-run `--tag`/`--out`. Raw JSON +
+per-request records: `/workspace/results/phase5-bench-*.json` and
+`*-records.json` on the kept volume.
