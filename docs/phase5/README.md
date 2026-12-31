@@ -1,0 +1,72 @@
+# Phase 5 — Performance Engineering
+
+**Status: approved by user (2026-12-31, "endelea na phase 5"). Suite authored and CPU-validated; real pod session (A5000, warm volume) pending — no spend before the operator opens the pod.**
+
+## Scope (per `docs/phase0/08-roadmap.md` Phase 5)
+
+- Benchmark suite + workload matrix; run on the real pod through the **gateway** (production path).
+- Analyze TTFT, TPOT (estimate via SSE chunks), P50/P95/P99 e2e latency, aggregate throughput, GPU util/memory, error rate.
+- Tuning experiments on the vLLM flags, each change measured before/after and documented.
+- Cost per request / per 1k output tokens from real runs.
+
+## Suite: `benchmarks/run_suite.py`
+
+Runs against the gateway with the ADMIN key (never printed). Streaming
+scenarios record TTFT (first SSE chunk) and count content chunks as
+**estimated** output tokens (vLLM emits ~1 chunk/token); scenario `s5` is
+non-streaming and reports **exact** tokens from `usage.completion_tokens`.
+
+| Scenario | Prompt | max_tokens | Mode | Concurrency ramp | Reqs/level |
+|---|---|---|---|---|---|
+| s1-short-in-short-out | ~1 sentence | 64 | stream | 1, 4, 8, 16 | 16 |
+| s2-short-in-long-out | ~1 sentence | 256 | stream | 1, 4, 8 | 12 |
+| s3-medium-in-short-out | ~130 words | 64 | stream | 1, 4 | 12 |
+| s4-long-in-long-out | ~720 words | 256 | stream | 1, 4 | 8 |
+| s5-throughput-exact | ~1 sentence | 128 | **non-stream** | 1, 4, 8 | 12 |
+
+Deterministic corpus (`random.Random(42)`, temperature 0). A GPU sampler
+thread polls `nvidia-smi` every 2 s (util %, mem MiB → avg/peak). Full run
+≈ 176 requests / ~10–20 min on the A5000; `--quick` ≈ 18 requests / ~2–4 min.
+
+## Operator session (A5000 warm, ≈ $0.2–0.4)
+
+```bash
+GATEWAY_PORT=8002 bash /workspace/bootstrap.sh          # warm start (~4-6 min)
+bash /workspace/start_monitoring.sh                     # monitoring live for the session
+set -a; . /workspace/gateway.env; set +a                # ADMIN key for the suite
+curl -fsSL -o /workspace/production-vllm/benchmarks/run_suite.py \
+  https://raw.githubusercontent.com/emmanuelmassawe/production-vllm/main/benchmarks/run_suite.py
+/root/gateway-venv/bin/python /workspace/production-vllm/benchmarks/run_suite.py \
+  --base http://127.0.0.1:8002 --model qwen2.5-7b-instruct \
+  --tag baseline --out /workspace/results/phase5-bench-baseline.json
+```
+
+First run is **baseline** (bootstrap v2.3 flags). Then the experiment matrix
+below — one suite run per flag change, each with its own `--tag`, vLLM
+restarted between runs (`pkill -9 -f "vllm serve"` + re-run bootstrap section
+6 flags with the changed value).
+
+## Tuning experiment matrix (measure → change → re-measure)
+
+| Tag | Change | Hypothesis to verify |
+|---|---|---|
+| `baseline` | bootstrap v2.3 defaults | reference point |
+| `mns128` | `--max-num-seqs 128` (from 256 default) | lower queueing → better p95 at conc 8–16 |
+| `gmem094` | `--gpu-memory-utilization 0.94` (from 0.90) | bigger KV cache → more concurrent capacity |
+| `prefix-on` | confirm `--enable-prefix-caching` state | repeated-prompt scenario gains |
+
+Decision rule: adopt a change only if **p95 e2e at conc ≥ 8 improves ≥ 5%**
+without a >2% error rate; otherwise keep the previous flag set and record why.
+
+## Acceptance mapping
+
+- AC-5.1 TTFT — PASS at conc 1 (Phase 1); suite re-measures under ramp.
+- AC-5.2 TPOT — PASS at conc 1 (Phase 1); suite adds concurrency levels.
+- AC-5.3 P50/P95/P99 — closed by the suite (e2e percentiles per level).
+- AC-5.4 Throughput at ramp — closed by `agg_tok_per_s_*` per level.
+- AC-5.5 Output tokens/s — exact in s5, estimated in stream scenarios.
+- AC-5.6 GPU util/memory — closed by the GPU sampler (avg/peak per run).
+- AC-5.7 Error rate under load — closed by `error_rate_pct` per level.
+
+Report: `benchmarks/results/phase5-report.md` (numbers filled only from the
+JSON files produced on the pod — no fabricated values).
