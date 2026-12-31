@@ -151,11 +151,15 @@ sequential writes are fine and it is the thing worth persisting. Override
 still possible via `VLLM_VENV`/`GATEWAY_VENV`.
 
 **Grafana /api/search returns 401 Unauthorized.**
-Cause: the pod-native startup passed provisioning paths but no auth config
-(anonymous Viewer existed only in the docker-compose variant). Fixed
-(2026-12-31, A5000 pod) by adding
-`cfg:default.auth.anonymous.enabled=true` +
-`cfg:default.auth.anonymous.org_role=Viewer` to the grafana server launch.
+Cause 1: the pod-native startup passed provisioning paths but no auth
+config (anonymous Viewer existed only in the docker-compose variant).
+Cause 2 (after the first fix): `cfg:default.auth.anonymous.*` only edits
+the *defaults* layer, which is overridden by the config file itself — the
+launch passes `--config conf/defaults.ini`, whose `[auth.anonymous]` says
+`enabled = false`. Working fix (2026-12-31, A5000 pod): env vars on the
+launch — `GF_AUTH_ANONYMOUS_ENABLED=true` +
+`GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer` (env vars beat the config file; same
+settings as the docker-compose variant).
 
 **start_monitoring.sh aborts at the Prometheus/Grafana tar step.**
 Cause: RunPod volumes deny `chown`; running as root, tar tries to restore
