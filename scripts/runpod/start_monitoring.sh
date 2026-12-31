@@ -83,6 +83,15 @@ for _ in $(seq 1 20); do
 done
 curl -fsS http://127.0.0.1:9090/-/ready >/dev/null && echo "prometheus READY"
 
+echo "Waiting for Grafana to start..."
+for _ in $(seq 1 30); do
+  curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1 && break
+  sleep 2
+done
+curl -fsS http://127.0.0.1:3000/api/health >/dev/null 2>&1 \
+  && echo "grafana READY" \
+  || echo "(grafana not ready yet - check /workspace/grafana.log)"
+
 echo "== 6/6 Validate real scrapes (this is the AC-4.x evidence) =="
 # scrape_interval is 15s: poll until the first scrape tick has landed,
 # otherwise the up query returns an empty result and looks like a failure.
