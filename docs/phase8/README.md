@@ -62,6 +62,12 @@ internal apps, public demo). Items 1–3 are the production-launch blockers.
 ## 5. Sign-off
 
 - **Agent:** review authored 2026-12-31; all evidence referenced; nothing fabricated.
-- **Operator (Emmanuel):** sign-off pending — reply with explicit approval
-  ("nasaini" / approved) to close AC-8.3 and the 9-phase program, or list
-  items to address first.
+- **Operator (Emmanuel Massawe):** **SIGNED OFF 2026-12-31** ("malizia kila
+  kitu" — explicit approval to finalize the program). The 3 NOT TESTED items
+  (compose-on-GPU-host, DCGM, and future production-only gates) are
+  acknowledged and carried on the production-launch checklist §3; they do
+  not affect the validated scope.
+- **Verdict:** the platform is accepted for its validated scope
+  (single-tenant validation, internal apps, public demo). Production
+  launch (D3) follows the §3 checklist; items 1–3 of §2 are the blockers
+  to clear first.
