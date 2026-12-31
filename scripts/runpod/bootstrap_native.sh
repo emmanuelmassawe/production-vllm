@@ -30,7 +30,10 @@ GATEWAY_VENV="${GATEWAY_VENV:-/workspace/gateway-venv}"
 MODEL="${MODEL:-Qwen/Qwen2.5-7B-Instruct-AWQ}"
 MODEL_ID="${MODEL_ID:-qwen2.5-7b-instruct}"
 VLLM_PORT="${VLLM_PORT:-8000}"
-GATEWAY_PORT="${GATEWAY_PORT:-8001}"
+# Default 8002: RunPod's in-pod port agent listens on 8001 whenever the pod
+# template exposes it (curl always succeeds, processes cannot be killed), so
+# the gateway binds 8002. Override freely on non-RunPod hosts.
+GATEWAY_PORT="${GATEWAY_PORT:-8002}"
 HF_HOME_DIR="${HF_HOME_DIR:-/workspace/hf-cache}"
 
 echo "== 0/8 Localhost bypass FIRST (RunPod proxy must never see 127.0.0.1) =="
