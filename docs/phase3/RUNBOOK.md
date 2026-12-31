@@ -140,6 +140,16 @@ A5000/A10/L4/A100 (i.e. the "any single GPU ≥ 16 GB" note below the table
 must read "≥ 16 GB **and compute capability ≥ 7.5**"). The FP16 unquantized
 7B does not fit usefully on a V100-16GB either (~15 GB weights alone).
 
+**Bootstrap crawls or stalls >10 min at the venv/install step.**
+Cause: `/workspace` is a RunPod **network volume** — its random-file I/O is
+slow, and extracting vLLM's ~30k files there can take 30+ minutes or hang
+(observed twice: A5000 and RTX 4000 Ada pods). Fix (bootstrap v2.2 default):
+venvs live on the pod's **local disk** (`/root/vllm-venv`,
+`/root/gateway-venv`) and reinstall in 2–4 minutes each session; the 5.6 GB
+model cache stays on the volume (`HF_HOME=/workspace/hf-cache`) because
+sequential writes are fine and it is the thing worth persisting. Override
+still possible via `VLLM_VENV`/`GATEWAY_VENV`.
+
 **Model cache location:** bootstrap v2 sets `HF_HOME=/workspace/hf-cache` so
 the 5.6 GB download persists on the kept volume across sessions.
 
