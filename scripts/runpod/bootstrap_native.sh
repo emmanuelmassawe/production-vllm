@@ -105,7 +105,7 @@ else
   # (pip, single-threaded unzip of multi-GB wheels) to a few minutes.
   # Fall back to plain pip if uv cannot be installed or fails.
   "$VLLM_VENV/bin/pip" install --no-cache-dir uv >/dev/null 2>&1 \
-    && "$VLLM_VENV/bin/uv" pip install --python "$VLLM_VENV/bin/python" "vllm==0.36.0" \
+    && UV_LINK_MODE=copy "$VLLM_VENV/bin/uv" pip install --python "$VLLM_VENV/bin/python" "vllm==0.36.0" \
     || "$VLLM_VENV/bin/pip" install --no-cache-dir "vllm==0.36.0"
   "$VLLM_VENV/bin/python" -c "import vllm; print('vllm', vllm.__version__)"
 fi

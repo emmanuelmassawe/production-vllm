@@ -30,7 +30,7 @@ echo "inference stack OK (gateway :${GATEWAY_PORT}, vLLM :${VLLM_PORT})"
 echo "== 2/6 Prometheus binary =="
 if [ ! -x "$PROM_DIR/prometheus" ]; then
   curl -fsSL -o /tmp/prom.tgz "https://github.com/prometheus/prometheus/releases/download/v${PROM_VERSION}/prometheus-${PROM_VERSION}.linux-amd64.tar.gz"
-  tar -xzf /tmp/prom.tgz -C /workspace
+  tar -xzf /tmp/prom.tgz -C /workspace --no-same-owner --no-same-permissions
 fi
 "$PROM_DIR/prometheus" --version | head -1
 
@@ -46,7 +46,7 @@ echo "== 4/6 Grafana binary =="
 if [ ! -x "$GRAF_DIR/bin/grafana" ]; then
   curl -fsSL -o /tmp/grafana.tgz "https://dl.grafana.com/oss/release/grafana-${GRAFANA_VERSION}.linux-amd64.tar.gz"
   mkdir -p "$GRAF_DIR"
-  tar -xzf /tmp/grafana.tgz -C "$GRAF_DIR" --strip-components=1
+  tar -xzf /tmp/grafana.tgz -C "$GRAF_DIR" --strip-components=1 --no-same-owner --no-same-permissions
 fi
 "$GRAF_DIR/bin/grafana" --version || true
 
